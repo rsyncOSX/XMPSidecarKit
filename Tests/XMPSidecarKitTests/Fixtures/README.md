@@ -16,6 +16,7 @@ reader and text patch must handle:
 | `utf8-bom.xmp` | UTF-8 with a byte-order mark, no packet wrapper |
 | `malformed.xmp` | Not well-formed XML |
 
-Before release, add real sidecars exported by Lightroom Classic, Capture One
-and darktable, named `<editor>-<version>-<case>.xmp`, with any personal
-metadata removed.
+Still to do: add real sidecars exported by Lightroom Classic, Capture One and
+darktable, named `<editor>-<version>-<case>.xmp`, with any personal metadata
+removed. Until then, editor compatibility is covered only by these synthetic
+files.

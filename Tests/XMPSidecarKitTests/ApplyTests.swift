@@ -68,7 +68,7 @@ struct ApplyTests {
     @Test func `export creates and updates sidecars and records them`() async throws {
         try write("b.xmp", rating: nil)
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", 3), item("b.ARW", -1)])
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
 
         #expect(results.map(\.fileName) == ["a.ARW", "b.ARW"])
         #expect(outcomes(results) == ["a.ARW": .written, "b.ARW": .written])
@@ -86,7 +86,7 @@ struct ApplyTests {
     @Test func `after an export everything plans as unchanged`() async throws {
         try write("b.xmp", rating: "2")
         let items = [item("a.ARW", 3), item("b.ARW", 2)]
-        _ = try await engine.apply(engine.planExport(folder: photos, items: items))
+        _ = try await engine.apply(engine.planExport(folder: photos, items: items)).results
 
         let again = try await engine.planExport(folder: photos, items: items)
         #expect(again.entries.map(\.action) == [.unchanged, .unchanged])
@@ -102,7 +102,7 @@ struct ApplyTests {
         try Data("someone else".utf8).write(to: photos.appending(path: "a.xmp"))
         let before = try data("b.xmp")
 
-        let results = try await engine.apply(plan, resolutions: ["b.ARW": .keepApp])
+        let results = try await engine.apply(plan, resolutions: ["b.ARW": .keepApp]).results
         #expect(outcomes(results) == ["a.ARW": .failed(.staleSidecar), "b.ARW": .failed(.staleSidecar)])
         #expect(try data("b.xmp") == before)
         #expect(try String(bytes: data("a.xmp"), encoding: .utf8) == "someone else")
@@ -112,7 +112,7 @@ struct ApplyTests {
     @Test func `no temporary files are left behind`() async throws {
         try write("b.xmp", rating: "1")
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", 3), item("b.ARW", 4)])
-        _ = try await engine.apply(plan, resolutions: ["b.ARW": .keepApp])
+        _ = try await engine.apply(plan, resolutions: ["b.ARW": .keepApp]).results
         let names = try FileManager.default.contentsOfDirectory(atPath: photos.path(percentEncoded: false)).sorted()
         #expect(names == ["a.xmp", "b.xmp"])
     }
@@ -130,7 +130,7 @@ struct ApplyTests {
 
         let results = try await engine.apply(plan, resolutions: [
             "a.ARW": .keepApp, "b.ARW": .keepSidecar, "c.ARW": .skip,
-        ])
+        ]).results
         #expect(outcomes(results) == [
             "a.ARW": .written,
             "b.ARW": .importValue(rating(1)),
@@ -152,7 +152,7 @@ struct ApplyTests {
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", nil)])
         #expect(plan.entries.first?.action == .conflict)
 
-        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepApp])
+        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepApp]).results
         #expect(outcomes(results) == ["a.ARW": .written])
         #expect(try String(bytes: data("a.xmp"), encoding: .utf8)?.contains(#"xmp:Rating="0""#) == true)
         #expect(try await records()["a.ARW"]?.rating == nil)
@@ -165,7 +165,7 @@ struct ApplyTests {
         try write("a.xmp", rating: "1")
         let before = try data("a.xmp")
         let plan = try await engine.planImport(folder: photos, items: [item("a.ARW", 3)])
-        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepApp])
+        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepApp]).results
         #expect(outcomes(results) == ["a.ARW": .skipped])
         #expect(try data("a.xmp") == before)
     }
@@ -176,7 +176,7 @@ struct ApplyTests {
         try write("a.xmp", rating: "5")
         try write("b.xmp", rating: "0")
         let plan = try await engine.planImport(folder: photos, items: [item("a.ARW", nil), item("b.ARW", nil)])
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         #expect(outcomes(results) == ["a.ARW": .importValue(rating(5)), "b.ARW": .skipped])
         #expect(try await records().isEmpty)
 
@@ -195,7 +195,7 @@ struct ApplyTests {
             "a.ARW": XMPExchangeRecord(rating: rating(3), sidecarDigest: "older"),
         ]), folder: photos)
         let plan = try await engine.planImport(folder: photos, items: [item("a.ARW", 3)])
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         #expect(outcomes(results) == ["a.ARW": .importValue(nil)])
         try await engine.recordImported(results, in: plan)
         #expect(try await records()["a.ARW"]?.rating == nil)
@@ -205,14 +205,14 @@ struct ApplyTests {
         try write("a.xmp", rating: "5")
         let plan = try await engine.planImport(folder: photos, items: [item("a.ARW", nil)])
         try write("a.xmp", rating: "2")
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         #expect(outcomes(results) == ["a.ARW": .failed(.staleSidecar)])
     }
 
     @Test func `keep sidecar from an export plan can be recorded too`() async throws {
         try write("a.xmp", rating: "1")
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", 3)])
-        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepSidecar])
+        let results = try await engine.apply(plan, resolutions: ["a.ARW": .keepSidecar]).results
         try await engine.recordImported(results, in: plan)
         #expect(try await records()["a.ARW"]?.rating == rating(1))
     }
@@ -223,7 +223,7 @@ struct ApplyTests {
         try write("a.xmp", rating: "3")
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", 3)])
         #expect(plan.entries.first?.action == .unchanged)
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         #expect(outcomes(results) == ["a.ARW": .unchanged])
         #expect(try await records()["a.ARW"]?.sidecarDigest == SidecarDigest.sha256(data("a.xmp")))
     }
@@ -231,7 +231,7 @@ struct ApplyTests {
     @Test func `skipped and failed entries pass through`() async throws {
         try Data("<broken".utf8).write(to: photos.appending(path: "b.xmp"))
         let plan = try await engine.planExport(folder: photos, items: [item("a.DNG", 3), item("b.ARW", 3)])
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         #expect(outcomes(results)["a.DNG"] == .skipped)
         guard case .failed(.malformedXMP) = outcomes(results)["b.ARW"] else {
             Issue.record("expected malformedXMP")

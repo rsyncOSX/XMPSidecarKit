@@ -22,6 +22,10 @@ struct XMPExchangePlanner {
     }
 
     func plan(_ items: [XMPExchangeItem], direction: XMPExchangeDirection) -> XMPExchangePlan {
+        // One entry per file name: the first item wins. Entries are identified
+        // by file name, and a repeated name would otherwise share its own sidecar.
+        var seen = Set<String>()
+        let items = items.filter { seen.insert($0.fileName).inserted }
         let assignments = SidecarAssigner.assign(items.map(\.fileName), naming: naming, formats: formats)
         // Links and folders too: a name that exists must never plan as a new sidecar.
         let onDisk = SidecarLocator.sidecarFilesOnDisk(in: folder, fileManager: fileManager, regularFilesOnly: false)
@@ -38,7 +42,7 @@ struct XMPExchangePlanner {
             switch assignments[item.fileName] {
             case let .owns(newName):
                 let diskName = onDisk[newName.lowercased()]
-                let status = diskName.map(readSidecar(named:)) ?? .missing
+                let status = diskName.map { readSidecar(named: $0, direction: direction) } ?? .missing
                 return entry(
                     for: item.fileName,
                     appRating: appRating,
@@ -121,9 +125,12 @@ struct XMPExchangePlanner {
         return make(action, sidecarRating: sidecarRating, digest: snapshot.digest, notices: shown)
     }
 
-    private func readSidecar(named name: String) -> SidecarStatus {
+    /// Import only reads, so it follows a symbolic link to a regular file.
+    /// Export never does: it would replace the link with a file.
+    private func readSidecar(named name: String, direction: XMPExchangeDirection) -> SidecarStatus {
         let url = folder.appending(path: name, directoryHint: .notDirectory)
-        guard SidecarLocator.isRegularFile(url) else {
+        let target = direction == .import ? url.resolvingSymlinksInPath() : url
+        guard SidecarLocator.isRegularFile(target) else {
             return .failed(.unreadableSidecar("\(name) is not a regular file"))
         }
         let data: Data

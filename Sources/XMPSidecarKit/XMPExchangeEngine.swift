@@ -38,13 +38,15 @@ public actor XMPExchangeEngine {
     /// Originals in an embedded-XMP format are planned as
     /// `skipped(.embeddedXMPFormat)`, and originals that share a sidecar name
     /// with another as `skipped(.sidecarSharedWith(owner))`
-    /// (see `SidecarAssigner`). Entries keep the order of `items`.
+    /// (see `SidecarAssigner`). Entries keep the order of `items`; an item
+    /// whose file name appeared earlier is left out.
     public func planExport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
         try await plan(folder: folder, items: items, direction: .export)
     }
 
     /// What an import would do with each file. Reads sidecars and the
-    /// exchange state; writes nothing.
+    /// exchange state; writes nothing. A sidecar that is a symbolic link to a
+    /// regular file is read through the link; export refuses such links.
     public func planImport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
         try await plan(folder: folder, items: items, direction: .import)
     }
@@ -75,13 +77,12 @@ public actor XMPExchangeEngine {
     ///
     /// Throws `XMPExchangeError.stateStoreFailed` before touching any file if
     /// the exchange state cannot be loaded. If it cannot be saved afterwards,
-    /// throws `XMPStateSaveError`, which carries the results: sidecars were
-    /// written and `importValue`s are still for the host to store. Sidecars
-    /// written before a failed save are found in step by the next plan.
+    /// `apply` does not throw: the outcome carries the results and
+    /// `stateError`. Store the `importValue`s either way.
     public func apply(
         _ plan: XMPExchangePlan,
         resolutions: [String: ConflictResolution] = [:],
-    ) async throws -> [XMPApplyResult] {
+    ) async throws -> XMPApplyOutcome {
         // Fail before writing anything if the state store is unusable.
         _ = try await store.load(folder: plan.folder)
         let applier = XMPExchangeApplier(
@@ -91,17 +92,16 @@ public actor XMPExchangeEngine {
             timeZone: timeZone,
         )
         let (results, records) = applier.run()
-        if !records.isEmpty {
-            do {
-                try await store.merge(records, folder: plan.folder)
-            } catch {
-                throw XMPStateSaveError(
-                    results: results,
-                    error: error as? XMPExchangeError ?? .stateStoreFailed(error.localizedDescription),
-                )
-            }
+        guard !records.isEmpty else { return XMPApplyOutcome(results: results) }
+        do {
+            try await store.merge(records, folder: plan.folder)
+            return XMPApplyOutcome(results: results)
+        } catch {
+            return XMPApplyOutcome(
+                results: results,
+                stateError: error as? XMPExchangeError ?? .stateStoreFailed(error.localizedDescription),
+            )
         }
-        return results
     }
 
     /// Records imported values once the host has stored them. Pass the results

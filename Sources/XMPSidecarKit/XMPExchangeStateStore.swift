@@ -44,14 +44,34 @@ public extension XMPExchangeStateStore {
 }
 
 /// Stores all folders in one JSON file.
+///
+/// The file is read again on every call, so a change made outside this
+/// store (another app instance, a restored backup, a manual edit) is never
+/// overwritten with stale contents. A merge reads, merges and writes without
+/// suspending, so two merges on one store cannot interleave.
+///
+/// A file that cannot be decoded is moved aside to `<name>.corrupt` and the
+/// store starts empty; `quarantinedFileURL` says where it went. Planning from
+/// an empty state is safe: with no record, the two sides are compared
+/// directly. A file written by a newer version of the package is never moved
+/// or overwritten; it fails with `stateStoreFailed`.
 public actor JSONFileExchangeStateStore: XMPExchangeStateStore {
+    /// The version this package writes and reads.
+    public static let fileVersion = 1
+
     private struct FileContents: Codable {
-        var version = 1
+        var version = JSONFileExchangeStateStore.fileVersion
         var folders: [String: XMPFolderState] = [:]
     }
 
+    private struct VersionProbe: Decodable {
+        let version: Int?
+    }
+
     private let fileURL: URL
-    private var cache: FileContents?
+
+    /// Where the last undecodable state file was moved, if one was.
+    public private(set) var quarantinedFileURL: URL?
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
@@ -87,28 +107,50 @@ public actor JSONFileExchangeStateStore: XMPExchangeStateStore {
                 withIntermediateDirectories: true,
             )
             try data.write(to: fileURL, options: .atomic)
-            cache = updated
         } catch {
             throw XMPExchangeError.stateStoreFailed(error.localizedDescription)
         }
     }
 
     private func contents() throws -> FileContents {
-        if let cache {
-            return cache
-        }
-        guard FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) else {
-            let empty = FileContents()
-            cache = empty
-            return empty
-        }
+        let data: Data
         do {
-            let data = try Data(contentsOf: fileURL)
-            let decoded = try JSONDecoder().decode(FileContents.self, from: data)
-            cache = decoded
-            return decoded
+            data = try Data(contentsOf: fileURL)
+        } catch CocoaError.fileReadNoSuchFile {
+            return FileContents()
         } catch {
             throw XMPExchangeError.stateStoreFailed(error.localizedDescription)
+        }
+        // A newer file is not ours to judge: refuse it, never move it aside.
+        if let version = (try? JSONDecoder().decode(VersionProbe.self, from: data))?.version,
+           version > Self.fileVersion
+        {
+            throw XMPExchangeError.stateStoreFailed(
+                "the state file has version \(version); this package reads version \(Self.fileVersion)",
+            )
+        }
+        do {
+            return try JSONDecoder().decode(FileContents.self, from: data)
+        } catch {
+            try quarantine()
+            return FileContents()
+        }
+    }
+
+    /// Moves the undecodable file to `<name>.corrupt`, replacing an older one.
+    private func quarantine() throws {
+        let target = fileURL.appendingPathExtension("corrupt")
+        do {
+            if FileManager.default.fileExists(atPath: target.path(percentEncoded: false)) {
+                _ = try FileManager.default.replaceItemAt(target, withItemAt: fileURL)
+            } else {
+                try FileManager.default.moveItem(at: fileURL, to: target)
+            }
+            quarantinedFileURL = target
+        } catch {
+            throw XMPExchangeError.stateStoreFailed(
+                "the state file is damaged and could not be moved aside: \(error.localizedDescription)",
+            )
         }
     }
 

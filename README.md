@@ -71,13 +71,15 @@ let engine = XMPExchangeEngine(
 // Export
 let plan = try await engine.planExport(folder: catalogFolder, items: items)
 // show plan.entries, collect resolutions for plan.conflicts
-let results = try await engine.apply(plan, resolutions: resolutions)
+let outcome = try await engine.apply(plan, resolutions: resolutions)
+// outcome.results: one result per entry. outcome.stateError is set when the
+// files were handled but the exchange state could not be saved.
 
 // Import (or keepSidecar results from an export)
 let importPlan = try await engine.planImport(folder: catalogFolder, items: items)
 let imported = try await engine.apply(importPlan, resolutions: resolutions)
-// store each .importValue rating in the app, then:
-try await engine.recordImported(imported, in: importPlan)
+// store each .importValue rating in the app (even if imported.stateError is set), then:
+try await engine.recordImported(imported.results, in: importPlan)
 
 // Copy handoff
 let sidecars = engine.existingSidecarNames(for: rawFileNames, in: catalogFolder)

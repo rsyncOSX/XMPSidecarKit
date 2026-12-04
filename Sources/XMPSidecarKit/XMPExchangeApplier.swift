@@ -33,8 +33,8 @@ struct XMPExchangeApplier {
 
     private func apply(_ entry: XMPPlanEntry) -> (XMPApplyResult.Outcome, XMPExchangeRecord?) {
         // Plans are public values; never follow a name out of the folder.
-        if !entry.sidecarName.isEmpty, !SidecarNaming.isPlainFileName(entry.sidecarName) {
-            return (.failed(.writeFailed("\"\(entry.sidecarName)\" is not a file name in the folder")), nil)
+        if !entry.sidecarName.isEmpty, !SidecarNaming.isSidecarFileName(entry.sidecarName) {
+            return (.failed(.writeFailed("\"\(entry.sidecarName)\" is not a sidecar name in the folder")), nil)
         }
         switch entry.action {
         case .createSidecar, .updateSidecar:

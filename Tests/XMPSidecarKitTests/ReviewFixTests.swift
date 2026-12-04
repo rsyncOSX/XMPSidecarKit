@@ -97,13 +97,9 @@ struct ReviewFixTests {
         let plan = try await failing.planExport(folder: photos, items: [
             XMPExchangeItem(fileName: "IMG_1.ARW", appRating: XMPRating(4)),
         ])
-        do {
-            _ = try await failing.apply(plan)
-            Issue.record("apply did not throw")
-        } catch let error as XMPStateSaveError {
-            #expect(error.results.map(\.outcome) == [.written])
-            #expect(error.error == .stateStoreFailed("disk full"))
-        }
+        let outcome = try await failing.apply(plan)
+        #expect(outcome.results.map(\.outcome) == [.written])
+        #expect(outcome.stateError == .stateStoreFailed("disk full"))
         #expect(FileManager.default.fileExists(atPath: photos.appending(path: "IMG_1.xmp").path(percentEncoded: false)))
     }
 
@@ -144,7 +140,7 @@ struct ReviewFixTests {
             observedSidecarDigest: nil,
         )
         let plan = XMPExchangePlan(folder: photos, direction: .export, naming: .replaceExtension, entries: [entry])
-        let results = try await engine.apply(plan)
+        let results = try await engine.apply(plan).results
         guard case .failed(.writeFailed) = results.first?.outcome else {
             Issue.record("applied as \(String(describing: results.first?.outcome))")
             return

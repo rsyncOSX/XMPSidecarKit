@@ -145,3 +145,19 @@ public struct XMPApplyResult: Identifiable, Hashable, Sendable {
         self.outcome = outcome
     }
 }
+
+/// What `XMPExchangeEngine.apply` did.
+public struct XMPApplyOutcome: Hashable, Sendable {
+    /// One result per plan entry, in plan order. Store every `importValue`,
+    /// even when `stateError` is set.
+    public let results: [XMPApplyResult]
+    /// Set when the files were handled but the exchange state could not be
+    /// saved. Sidecars written before the failure are found in step by the
+    /// next plan.
+    public let stateError: XMPExchangeError?
+
+    public init(results: [XMPApplyResult], stateError: XMPExchangeError? = nil) {
+        self.results = results
+        self.stateError = stateError
+    }
+}

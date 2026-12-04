@@ -25,8 +25,17 @@ public enum SidecarNaming: String, Sendable, Codable, CaseIterable {
         !name.isEmpty && name != "." && name != ".." && !name.contains("/")
     }
 
-    public func sidecarURL(for fileName: String, in folder: URL) -> URL {
-        folder.appending(path: sidecarName(for: fileName), directoryHint: .notDirectory)
+    /// A plain file name with the `.xmp` extension in any case. Names taken
+    /// from a plan are checked with this before a file is read or written.
+    static func isSidecarFileName(_ name: String) -> Bool {
+        isPlainFileName(name) && (name as NSString).pathExtension.lowercased() == sidecarExtension
+    }
+
+    /// The sidecar URL for an original in `folder`, or `nil` when `fileName`
+    /// is not a single path component (such as `../x/IMG.ARW`).
+    public func sidecarURL(for fileName: String, in folder: URL) -> URL? {
+        guard Self.isPlainFileName(fileName) else { return nil }
+        return folder.appending(path: sidecarName(for: fileName), directoryHint: .notDirectory)
     }
 }
 
@@ -61,13 +70,17 @@ public enum SidecarLocator {
     }
 
     /// The name on disk of the sidecar for `fileName`, matched case-insensitively.
+    /// `nil` when the format does not use a sidecar under `formats`. This
+    /// scans the folder on each call; use `existingSidecarNames` for many files.
     public static func existingSidecarName(
         for fileName: String,
         in folder: URL,
         naming: SidecarNaming,
+        formats: SidecarFormatPolicy = .proprietaryRAW,
         fileManager: FileManager = .default,
     ) -> String? {
-        sidecarFilesOnDisk(in: folder, fileManager: fileManager)[naming.sidecarName(for: fileName).lowercased()]
+        guard SidecarNaming.isPlainFileName(fileName), formats.usesSidecar(fileName: fileName) else { return nil }
+        return sidecarFilesOnDisk(in: folder, fileManager: fileManager)[naming.sidecarName(for: fileName).lowercased()]
     }
 
     /// Entries with an `.xmp` extension in any case, keyed by lower-cased name.
