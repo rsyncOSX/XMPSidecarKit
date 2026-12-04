@@ -44,7 +44,7 @@ in the RawCull technical documentation.
 | `JSONFileExchangeStateStore`, XMP date formatting | Implemented, tested |
 | Plan, entry, notice and result types; `XMPNamespace` | Defined |
 | `XMPSidecarUI.XMPExchangePlanList` | Defined |
-| `XMPSidecarReader` (ImageIO), `XMPSidecarPatcher` | Stubs throwing `notImplemented` |
+| `XMPSidecarReader` (ImageIO), `XMPTextLayout`, `XMPSidecarPatcher`, `XMPSidecarVerifier` | Implemented, tested (step 1) |
 | `planExport`, `planImport`, `apply`, `recordImported` | Stubs throwing `notImplemented` |
 
 Test fixtures are synthetic until real editor sidecars are added; see
