@@ -9,8 +9,8 @@ import Foundation
 /// resolutions, `apply`, and for imported values store them in the app and
 /// then call `recordImported`.
 public actor XMPExchangeEngine {
-    public let naming: SidecarNaming
-    public let formats: SidecarFormatPolicy
+    public nonisolated let naming: SidecarNaming
+    public nonisolated let formats: SidecarFormatPolicy
     private let store: any XMPExchangeStateStore
     private let now: @Sendable () -> Date
     private let timeZone: TimeZone
