@@ -27,6 +27,20 @@ public struct XMPFolderState: Hashable, Sendable, Codable {
 public protocol XMPExchangeStateStore: Sendable {
     func load(folder: URL) async throws -> XMPFolderState
     func save(_ state: XMPFolderState, folder: URL) async throws
+    /// Adds or replaces `records` for `folder`, keeping the others. The
+    /// engine saves through this, so a store that does the load, merge and
+    /// save without suspending in between never loses a concurrent update.
+    func merge(_ records: [String: XMPExchangeRecord], folder: URL) async throws
+}
+
+public extension XMPExchangeStateStore {
+    /// Load, merge and save. Stores that can suspend between the load and the
+    /// save should implement `merge` themselves.
+    func merge(_ records: [String: XMPExchangeRecord], folder: URL) async throws {
+        var state = try await load(folder: folder)
+        state.records.merge(records) { _, new in new }
+        try await save(state, folder: folder)
+    }
 }
 
 /// Stores all folders in one JSON file.
@@ -50,6 +64,20 @@ public actor JSONFileExchangeStateStore: XMPExchangeStateStore {
     public func save(_ state: XMPFolderState, folder: URL) async throws {
         var updated = try contents()
         updated.folders[Self.key(for: folder)] = state
+        try write(updated)
+    }
+
+    /// Runs without suspending, so two merges on this actor cannot interleave.
+    public func merge(_ records: [String: XMPExchangeRecord], folder: URL) async throws {
+        var updated = try contents()
+        let key = Self.key(for: folder)
+        var state = updated.folders[key] ?? XMPFolderState()
+        state.records.merge(records) { _, new in new }
+        updated.folders[key] = state
+        try write(updated)
+    }
+
+    private func write(_ updated: FileContents) throws {
         do {
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

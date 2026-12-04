@@ -73,13 +73,17 @@ public actor XMPExchangeEngine {
     ///   writes the app's rating on export (an unrated app value as `0`) and
     ///   is skipped on import.
     ///
-    /// Throws only if the exchange state cannot be loaded or saved. Sidecars
+    /// Throws `XMPExchangeError.stateStoreFailed` before touching any file if
+    /// the exchange state cannot be loaded. If it cannot be saved afterwards,
+    /// throws `XMPStateSaveError`, which carries the results: sidecars were
+    /// written and `importValue`s are still for the host to store. Sidecars
     /// written before a failed save are found in step by the next plan.
     public func apply(
         _ plan: XMPExchangePlan,
         resolutions: [String: ConflictResolution] = [:],
     ) async throws -> [XMPApplyResult] {
-        var state = try await store.load(folder: plan.folder)
+        // Fail before writing anything if the state store is unusable.
+        _ = try await store.load(folder: plan.folder)
         let applier = XMPExchangeApplier(
             plan: plan,
             resolutions: resolutions,
@@ -88,8 +92,14 @@ public actor XMPExchangeEngine {
         )
         let (results, records) = applier.run()
         if !records.isEmpty {
-            state.records.merge(records) { _, new in new }
-            try await store.save(state, folder: plan.folder)
+            do {
+                try await store.merge(records, folder: plan.folder)
+            } catch {
+                throw XMPStateSaveError(
+                    results: results,
+                    error: error as? XMPExchangeError ?? .stateStoreFailed(error.localizedDescription),
+                )
+            }
         }
         return results
     }
@@ -110,9 +120,7 @@ public actor XMPExchangeEngine {
             )
         }
         guard !records.isEmpty else { return }
-        var state = try await store.load(folder: plan.folder)
-        state.records.merge(records) { _, new in new }
-        try await store.save(state, folder: plan.folder)
+        try await store.merge(records, folder: plan.folder)
     }
 
     /// Names on disk of sidecars that exist for these files, for the copy file

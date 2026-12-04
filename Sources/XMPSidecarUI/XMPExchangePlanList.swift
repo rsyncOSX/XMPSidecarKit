@@ -32,7 +32,11 @@ public struct XMPExchangePlanList: View {
     private func actionView(for entry: XMPPlanEntry) -> some View {
         if entry.action == .conflict {
             Picker("Conflict", selection: binding(for: entry.fileName)) {
-                Text("Keep app").tag(ConflictResolution.keepApp)
+                // Import never writes sidecars, so keeping the app's value
+                // there would do nothing.
+                if plan.direction == .export {
+                    Text("Keep app").tag(ConflictResolution.keepApp)
+                }
                 Text("Keep sidecar").tag(ConflictResolution.keepSidecar)
                 Text("Skip").tag(ConflictResolution.skip)
             }

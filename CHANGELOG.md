@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+Fixes from the 1.0.0 review.
+
+- Insert a missing rating only into an `rdf:Description` that binds the XMP prefix itself. `xmlns:xmpMM` no longer counts as a declaration of `xmp`.
+- A symbolic link or folder with a sidecar's name plans as `failed(.unreadableSidecar)`. Before, it was planned as a new sidecar and then failed as `staleSidecar` on every retry.
+- `apply` throws the new `XMPStateSaveError` if the state cannot be saved. The error carries the results, so `importValue`s are not lost. If the state cannot be loaded, `apply` still fails before writing anything.
+- State is saved through the new `XMPExchangeStateStore.merge(_:folder:)`. `JSONFileExchangeStateStore` merges without suspending, so a concurrent `apply` and `recordImported` on one folder no longer lose each other's records. Other stores get a default load-merge-save implementation.
+- Decoding an `XMPRating` refuses values outside `-1...5`. The `{"value": 3}` shape is unchanged.
+- File and sidecar names must be single path components. Planning fails for names such as `../x/IMG.ARW`, and applying fails for a forged plan entry, so nothing is written outside the folder.
+- A failed write of the temporary file no longer leaves it behind.
+- The plan list offers "Keep app" only on export plans.
+- Inserted attributes and elements use CRLF line breaks in CRLF files.
+- `XMPRating(xmpText:)` refuses hex and exponent forms such as `"0x3"` and `"3e0"`.
+
 ## 1.0.0 — 2026-12-04
 
 - New sidecars name the toolkit as `XMPSidecarKit 1.0.0` in `x:xmptk` (was `0.1`).

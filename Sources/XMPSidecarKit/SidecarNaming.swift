@@ -20,6 +20,11 @@ public enum SidecarNaming: String, Sendable, Codable, CaseIterable {
         }
     }
 
+    /// A single path component: not empty, `.` or `..`, and without `/`.
+    static func isPlainFileName(_ name: String) -> Bool {
+        !name.isEmpty && name != "." && name != ".." && !name.contains("/")
+    }
+
     public func sidecarURL(for fileName: String, in folder: URL) -> URL {
         folder.appending(path: sidecarName(for: fileName), directoryHint: .notDirectory)
     }
@@ -65,8 +70,14 @@ public enum SidecarLocator {
         sidecarFilesOnDisk(in: folder, fileManager: fileManager)[naming.sidecarName(for: fileName).lowercased()]
     }
 
-    /// Regular files with an `.xmp` extension in any case, keyed by lower-cased name.
-    static func sidecarFilesOnDisk(in folder: URL, fileManager: FileManager) -> [String: String] {
+    /// Entries with an `.xmp` extension in any case, keyed by lower-cased name.
+    /// With `regularFilesOnly` false, symbolic links and folders are included
+    /// too, so a write never takes them for a missing sidecar.
+    static func sidecarFilesOnDisk(
+        in folder: URL,
+        fileManager: FileManager,
+        regularFilesOnly: Bool = true,
+    ) -> [String: String] {
         let contents = (try? fileManager.contentsOfDirectory(
             at: folder,
             includingPropertiesForKeys: [.isRegularFileKey],
@@ -74,10 +85,17 @@ public enum SidecarLocator {
         )) ?? []
         var result: [String: String] = [:]
         for url in contents where url.pathExtension.lowercased() == SidecarNaming.sidecarExtension {
-            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            if regularFilesOnly {
+                guard isRegularFile(url) else { continue }
+            }
             let name = url.lastPathComponent
             result[name.lowercased()] = result[name.lowercased()] ?? name
         }
         return result
+    }
+
+    /// A regular file, not a symbolic link or folder.
+    static func isRegularFile(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
     }
 }

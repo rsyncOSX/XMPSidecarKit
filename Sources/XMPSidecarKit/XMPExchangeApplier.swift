@@ -32,6 +32,10 @@ struct XMPExchangeApplier {
     // MARK: - One entry
 
     private func apply(_ entry: XMPPlanEntry) -> (XMPApplyResult.Outcome, XMPExchangeRecord?) {
+        // Plans are public values; never follow a name out of the folder.
+        if !entry.sidecarName.isEmpty, !SidecarNaming.isPlainFileName(entry.sidecarName) {
+            return (.failed(.writeFailed("\"\(entry.sidecarName)\" is not a file name in the folder")), nil)
+        }
         switch entry.action {
         case .createSidecar, .updateSidecar:
             return write(entry, rating: entry.appRating)
@@ -135,7 +139,9 @@ struct XMPExchangeApplier {
 
     /// Any file that matches the entry's sidecar name in another case.
     private func sidecarOnDisk(for entry: XMPPlanEntry) -> String? {
-        SidecarLocator.sidecarFilesOnDisk(in: plan.folder, fileManager: fileManager)[entry.sidecarName.lowercased()]
+        SidecarLocator.sidecarFilesOnDisk(in: plan.folder, fileManager: fileManager, regularFilesOnly: false)[
+            entry.sidecarName.lowercased(),
+        ]
     }
 }
 
@@ -151,6 +157,8 @@ enum AtomicFileWriter {
         do {
             try data.write(to: temporary, options: .withoutOverwriting)
         } catch {
+            // A partial write (a full card) can leave the temporary file.
+            try? fileManager.removeItem(at: temporary)
             throw XMPExchangeError.writeFailed(error.localizedDescription)
         }
         do {

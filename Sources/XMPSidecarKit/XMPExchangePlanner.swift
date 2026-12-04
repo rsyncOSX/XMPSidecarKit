@@ -23,10 +23,18 @@ struct XMPExchangePlanner {
 
     func plan(_ items: [XMPExchangeItem], direction: XMPExchangeDirection) -> XMPExchangePlan {
         let assignments = SidecarAssigner.assign(items.map(\.fileName), naming: naming, formats: formats)
-        let onDisk = SidecarLocator.sidecarFilesOnDisk(in: folder, fileManager: fileManager)
+        // Links and folders too: a name that exists must never plan as a new sidecar.
+        let onDisk = SidecarLocator.sidecarFilesOnDisk(in: folder, fileManager: fileManager, regularFilesOnly: false)
 
         let entries = items.map { item -> XMPPlanEntry in
             let appRating = Self.normalised(item.appRating)
+            guard SidecarNaming.isPlainFileName(item.fileName) else {
+                return failed(
+                    item.fileName,
+                    appRating: appRating,
+                    error: .unreadableSidecar("\"\(item.fileName)\" is not a file name in the folder"),
+                )
+            }
             switch assignments[item.fileName] {
             case let .owns(newName):
                 let diskName = onDisk[newName.lowercased()]
@@ -115,6 +123,9 @@ struct XMPExchangePlanner {
 
     private func readSidecar(named name: String) -> SidecarStatus {
         let url = folder.appending(path: name, directoryHint: .notDirectory)
+        guard SidecarLocator.isRegularFile(url) else {
+            return .failed(.unreadableSidecar("\(name) is not a regular file"))
+        }
         let data: Data
         do {
             data = try Data(contentsOf: url)
@@ -137,6 +148,17 @@ struct XMPExchangePlanner {
             appRating: appRating,
             sidecarRating: nil,
             action: .skipped(reason),
+            observedSidecarDigest: nil,
+        )
+    }
+
+    private func failed(_ fileName: String, appRating: XMPRating?, error: XMPExchangeError) -> XMPPlanEntry {
+        XMPPlanEntry(
+            fileName: fileName,
+            sidecarName: "",
+            appRating: appRating,
+            sidecarRating: nil,
+            action: .failed(error),
             observedSidecarDigest: nil,
         )
     }

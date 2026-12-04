@@ -27,3 +27,22 @@ extension XMPExchangeError: LocalizedError {
         }
     }
 }
+
+/// Thrown by `XMPExchangeEngine.apply` when the files were handled but the
+/// exchange state could not be saved. `results` is what `apply` would have
+/// returned; store its `importValue`s as usual.
+public struct XMPStateSaveError: Error, Hashable, Sendable {
+    public let results: [XMPApplyResult]
+    public let error: XMPExchangeError
+
+    public init(results: [XMPApplyResult], error: XMPExchangeError) {
+        self.results = results
+        self.error = error
+    }
+}
+
+extension XMPStateSaveError: LocalizedError {
+    public var errorDescription: String? {
+        error.errorDescription
+    }
+}

@@ -169,15 +169,14 @@ struct XMPTextLayout {
         // A Description that declares the XMP namespace itself.
         for tag in tags {
             let content = text.substring(with: tag)
-            if let prefix = xmpPrefixes.first(where: { content.contains("xmlns:\($0)") }) {
+            if let prefix = xmpPrefixes.first(where: { Self.declares($0, in: content as NSString) }) {
                 return target(in: tag, prefix: prefix, declaration: nil)
             }
         }
         // A declaration before the first Description is on an ancestor
         // (x:xmpmeta or rdf:RDF) and is in scope for every Description.
         let ancestorPrefix = xmpPrefixes.first { prefix in
-            let declaration = text.range(of: "xmlns:\(prefix)")
-            return declaration.location != NSNotFound && declaration.location < first.location
+            Self.declares(prefix, in: text.substring(to: first.location) as NSString, outside: comments)
         }
         if let ancestorPrefix {
             return target(in: first, prefix: ancestorPrefix, declaration: nil)
@@ -186,8 +185,7 @@ struct XMPTextLayout {
         var prefix = "xmp"
         var counter = 1
         func isDeclared(_ candidate: String) -> Bool {
-            text.range(of: "xmlns:\(candidate)=").location != NSNotFound
-                || text.range(of: "xmlns:\(candidate) ").location != NSNotFound
+            Self.firstMatch(#"xmlns:\#(Self.escaped(candidate))\s*="#, in: text, outside: []) != nil
         }
         while isDeclared(prefix) {
             prefix = "xmp\(counter)"
@@ -205,11 +203,15 @@ struct XMPTextLayout {
         while end > tag.location, Self.isWhitespace(text.character(at: end - 1)) {
             end -= 1
         }
-        let tagText = text.substring(with: tag)
+        // Search UTF-16 units: in Swift a CRLF pair is one Character, so a
+        // Character search for "\n" never finds it.
+        let tagText = text.substring(with: tag) as NSString
         let separator: String
-        if let lastBreak = tagText.lastIndex(of: "\n") {
-            let indentation = tagText[tagText.index(after: lastBreak)...].prefix { $0 == " " || $0 == "\t" }
-            separator = "\n" + indentation
+        let lastBreak = tagText.range(of: "\n", options: .backwards)
+        if lastBreak.location != NSNotFound {
+            let rest = tagText.substring(from: NSMaxRange(lastBreak))
+            let indentation = rest.prefix { $0 == " " || $0 == "\t" }
+            separator = Self.lineBreak(endingAt: tag.location + lastBreak.location, in: text) + indentation
         } else {
             separator = " "
         }
@@ -289,12 +291,24 @@ struct XMPTextLayout {
         while index > 0 {
             let character = text.character(at: index - 1)
             if character == UInt16(UInt8(ascii: "\n")) {
-                return "\n" + text.substring(with: NSRange(location: index, length: location - index))
+                return lineBreak(endingAt: index - 1, in: text)
+                    + text.substring(with: NSRange(location: index, length: location - index))
             }
             guard character == UInt16(UInt8(ascii: " ")) || character == UInt16(UInt8(ascii: "\t")) else { return " " }
             index -= 1
         }
         return " "
+    }
+
+    /// `"\r\n"` or `"\n"`, matching the line break whose `\n` is at `location`.
+    private static func lineBreak(endingAt location: Int, in text: NSString) -> String {
+        location > 0 && text.character(at: location - 1) == 0x0D ? "\r\n" : "\n"
+    }
+
+    /// Whether `content` declares `prefix` itself (`xmlns:xmp=`), not a
+    /// longer prefix that starts the same way (`xmlns:xmpMM=`).
+    private static func declares(_ prefix: String, in content: NSString, outside comments: [NSRange] = []) -> Bool {
+        firstMatch(#"xmlns:\#(escaped(prefix))\s*="#, in: content, outside: comments) != nil
     }
 
     private static func isWhitespace(_ character: UInt16) -> Bool {
