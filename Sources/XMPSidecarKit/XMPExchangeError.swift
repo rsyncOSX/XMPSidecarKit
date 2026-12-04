@@ -1,0 +1,24 @@
+import Foundation
+
+public enum XMPExchangeError: Error, Hashable, Sendable {
+    case notImplemented(String)
+    case unreadableSidecar(String)
+    case malformedXMP(String)
+    /// The sidecar changed between planning and applying. Plan again.
+    case staleSidecar
+    case writeFailed(String)
+    case stateStoreFailed(String)
+}
+
+extension XMPExchangeError: LocalizedError {
+    public var errorDescription: String? {
+        switch self {
+        case let .notImplemented(what): "Not implemented yet: \(what)"
+        case let .unreadableSidecar(message): "The sidecar could not be read: \(message)"
+        case let .malformedXMP(message): "The sidecar is not valid XMP: \(message)"
+        case .staleSidecar: "The sidecar changed after the preview was made."
+        case let .writeFailed(message): "The sidecar could not be written: \(message)"
+        case let .stateStoreFailed(message): "The exchange state could not be saved: \(message)"
+        }
+    }
+}
