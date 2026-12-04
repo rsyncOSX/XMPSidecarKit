@@ -97,6 +97,8 @@ public struct XMPExchangePlanList: View {
         switch notice {
         case let .microsoftPhotoRatingPresent(text):
             "Also has a Windows rating (\(text)) that will not be changed"
+        case let .repeatedItemsIgnored(count):
+            "Listed \(count + 1) times; only the first was used"
         }
     }
 }

@@ -24,8 +24,15 @@ struct XMPExchangePlanner {
     func plan(_ items: [XMPExchangeItem], direction: XMPExchangeDirection) -> XMPExchangePlan {
         // One entry per file name: the first item wins. Entries are identified
         // by file name, and a repeated name would otherwise share its own sidecar.
-        var seen = Set<String>()
-        let items = items.filter { seen.insert($0.fileName).inserted }
+        var repeats: [String: Int] = [:]
+        let items = items.filter { item in
+            if let count = repeats[item.fileName] {
+                repeats[item.fileName] = count + 1
+                return false
+            }
+            repeats[item.fileName] = 0
+            return true
+        }
         let assignments = SidecarAssigner.assign(items.map(\.fileName), naming: naming, formats: formats)
         // Links and folders too: a name that exists must never plan as a new sidecar.
         let onDisk = SidecarLocator.sidecarFilesOnDisk(in: folder, fileManager: fileManager, regularFilesOnly: false)
@@ -55,6 +62,10 @@ struct XMPExchangePlanner {
             case .embeddedXMPFormat, nil:
                 return skipped(item.fileName, appRating: appRating, reason: .embeddedXMPFormat)
             }
+        }
+        .map { entry -> XMPPlanEntry in
+            guard let count = repeats[entry.fileName], count > 0 else { return entry }
+            return entry.adding(.repeatedItemsIgnored(count))
         }
         return XMPExchangePlan(folder: folder, direction: direction, naming: naming, entries: entries)
     }

@@ -53,10 +53,10 @@ struct SecondReviewFixTests {
             XMPExchangeItem(fileName: "A.ARW", appRating: XMPRating(4)),
         ])
         #expect(plan.entries.map(\.action) == [.createSidecar])
-        let moved = stateURL.appendingPathExtension("corrupt")
-        #expect(await store.quarantinedFileURL == moved)
+        let moved = try #require(await store.quarantinedFileURL)
+        #expect(moved.lastPathComponent.hasPrefix("state.json.corrupt-"))
         #expect(try Data(contentsOf: moved) == Data("{oops".utf8))
-        #expect(try await engine.apply(plan).stateError == nil)
+        #expect(await engine.apply(plan).stateError == nil)
         #expect(try await store.load(folder: photos).records.keys.sorted() == ["A.ARW"])
     }
 
@@ -90,8 +90,8 @@ struct SecondReviewFixTests {
                 observedSidecarDigest: SidecarDigest.sha256(bytes),
             ),
         ])
-        let results = try await engine.apply(plan).results
-        guard case .failed(.writeFailed) = results.first?.outcome else {
+        let results = await engine.apply(plan).results
+        guard case .failed(.invalidSidecarName) = results.first?.outcome else {
             Issue.record("forged entry applied as \(String(describing: results.first?.outcome))")
             return
         }
@@ -107,6 +107,7 @@ struct SecondReviewFixTests {
         #expect(plan.entries.map(\.fileName) == ["D.ARW"])
         #expect(plan.entries.first?.appRating == XMPRating(2))
         #expect(plan.entries.first?.action == .createSidecar)
+        #expect(plan.entries.first?.notices == [.repeatedItemsIgnored(1)])
     }
 
     /// N7
@@ -120,7 +121,7 @@ struct SecondReviewFixTests {
 
         let importPlan = try await engine.planImport(folder: photos, items: items)
         #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(4))])
-        let imported = try await engine.apply(importPlan).results
+        let imported = await engine.apply(importPlan).results
         #expect(imported.map(\.outcome) == [.importValue(XMPRating(4))])
 
         let exportPlan = try await engine.planExport(
@@ -137,5 +138,81 @@ struct SecondReviewFixTests {
         try writeSidecar("_DSC1.xmp", rating: 3)
         #expect(SidecarLocator.existingSidecarName(for: "_DSC1.ARW", in: photos, naming: .replaceExtension) == "_DSC1.xmp")
         #expect(SidecarLocator.existingSidecarName(for: "_DSC1.JPG", in: photos, naming: .replaceExtension) == nil)
+    }
+
+    // MARK: - Third review
+
+    /// A
+    @Test func `a second corruption is moved aside too`() async throws {
+        try Data("{oops".utf8).write(to: stateURL)
+        _ = try await store.load(folder: photos)
+        let first = try #require(await store.quarantinedFileURL)
+
+        try Data("{again".utf8).write(to: stateURL)
+        #expect(try await store.load(folder: photos).records.isEmpty)
+        let second = try #require(await store.quarantinedFileURL)
+        #expect(first != second)
+        #expect(try Data(contentsOf: first) == Data("{oops".utf8))
+        #expect(try Data(contentsOf: second) == Data("{again".utf8))
+        try await store.merge(["A.ARW": record("a")], folder: photos)
+        #expect(try await store.load(folder: photos).records.count == 1)
+    }
+
+    /// B
+    @Test func `two stores on one file keep every record`() async throws {
+        let one = store
+        let two = JSONFileExchangeStateStore(fileURL: stateURL)
+        let photos = photos
+        try await withThrowingTaskGroup { group in
+            for index in 0 ..< 200 {
+                let target = index.isMultiple(of: 2) ? one : two
+                group.addTask {
+                    let record = XMPExchangeRecord(rating: XMPRating(3), sidecarDigest: "d\(index)")
+                    try await target.merge(["IMG_\(index).ARW": record], folder: photos)
+                }
+            }
+            try await group.waitForAll()
+        }
+        #expect(try await one.load(folder: photos).records.count == 200)
+    }
+
+    /// C
+    @Test func `one bad record is dropped, not the whole file`() async throws {
+        let key = JSONFileExchangeStateStore.key(for: photos)
+        let text = """
+        {"version":1,"folders":{"\(key)":{"records":{
+          "A.ARW":{"rating":{"value":3},"sidecarDigest":"a"},
+          "B.ARW":{"rating":{"value":99},"sidecarDigest":"b"}
+        }}}}
+        """
+        try Data(text.utf8).write(to: stateURL)
+        #expect(try await store.load(folder: photos).records.keys.sorted() == ["A.ARW"])
+        #expect(await store.droppedRecordCount == 1)
+        #expect(await store.quarantinedFileURL == nil)
+    }
+
+    /// D
+    @Test func `a missing version reads as version 1`() async throws {
+        let key = JSONFileExchangeStateStore.key(for: photos)
+        let text = #"{"folders":{"\#(key)":{"records":{"A.ARW":{"rating":{"value":3},"sidecarDigest":"a"}}}}}"#
+        try Data(text.utf8).write(to: stateURL)
+        #expect(try await store.load(folder: photos).records.count == 1)
+        #expect(await store.quarantinedFileURL == nil)
+    }
+
+    /// H
+    @Test func `a forged entry without a sidecar name fails as invalid`() async {
+        let plan = XMPExchangePlan(folder: photos, direction: .export, naming: .replaceExtension, entries: [
+            XMPPlanEntry(
+                fileName: "IMG_8.ARW",
+                sidecarName: "",
+                appRating: XMPRating(5),
+                sidecarRating: nil,
+                action: .createSidecar,
+                observedSidecarDigest: nil,
+            ),
+        ])
+        let results = await engine.apply(plan).results
+        #expect(results.map(\.outcome) == [.failed(.invalidSidecarName(""))])
     }
 }

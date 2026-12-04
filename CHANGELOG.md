@@ -5,11 +5,11 @@
 - Fixes from the pre-release review:
   - Insert a missing rating only into an `rdf:Description` that binds the XMP prefix itself. `xmlns:xmpMM` no longer counts as a declaration of `xmp`.
   - A symbolic link or folder with a sidecar's name plans as `failed(.unreadableSidecar)`. Before, it was planned as a new sidecar and then failed as `staleSidecar` on every retry.
-  - `apply` returns `XMPApplyOutcome`: the results, plus `stateError` when the state could not be saved. It no longer throws for a failed save, so `importValue`s are not lost behind a generic `catch`. If the state cannot be loaded, `apply` still throws before writing anything.
-  - `JSONFileExchangeStateStore` reads its file on every call, so a change made by another instance, a restored backup or a manual edit is no longer overwritten.
-  - A state file that cannot be decoded is moved to `<name>.corrupt` and the store starts empty (`quarantinedFileURL` says where it went), instead of failing every plan. A file with a newer `version` is refused and left untouched.
-  - A plan entry's sidecar name must have the `.xmp` extension, so a forged entry cannot target an original. `SidecarNaming.sidecarURL(for:in:)` returns `nil` for a name that is not a single path component.
-  - A file name given twice is planned once (the first item wins), instead of as sharing a sidecar with itself.
+  - `apply` returns `XMPApplyOutcome`: the results, plus `stateError` when the state could not be saved. It no longer throws, so `importValue`s are never lost behind a generic `catch`, and it no longer loads the state before applying.
+  - `JSONFileExchangeStateStore` reads its file on every call and holds an advisory lock on `<name>.lock` for every read and read-merge-write, so other instances, processes, restored backups and manual edits are never overwritten.
+  - In a damaged state file, a record that cannot be decoded is dropped and counted in `droppedRecordCount`; the rest is kept. A file that is not a state file is moved to `<name>.corrupt-<date>-<id>` and the store starts empty (`quarantinedFileURL` says where), instead of failing every plan. A missing `version` reads as 1; a newer one is refused and left untouched.
+  - A plan entry's sidecar name must have the `.xmp` extension, so a forged entry cannot target an original; a forged or empty name fails with the new `XMPExchangeError.invalidSidecarName`. `SidecarNaming.sidecarURL(for:in:)` returns `nil` for a name that is not a single path component.
+  - A file name given twice is planned once (the first item wins) and carries the new `Notice.repeatedItemsIgnored`, instead of planning as sharing a sidecar with itself.
   - Import reads a sidecar through a symbolic link to a regular file. Export still refuses links.
   - `SidecarLocator.existingSidecarName` takes `formats` and returns `nil` for formats that do not use a sidecar.
   - State is saved through the new `XMPExchangeStateStore.merge(_:folder:)`. `JSONFileExchangeStateStore` merges without suspending, so a concurrent `apply` and `recordImported` on one folder no longer lose each other's records. Other stores get a default load-merge-save implementation.

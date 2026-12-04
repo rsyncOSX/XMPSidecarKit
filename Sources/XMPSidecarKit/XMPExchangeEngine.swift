@@ -38,8 +38,9 @@ public actor XMPExchangeEngine {
     /// Originals in an embedded-XMP format are planned as
     /// `skipped(.embeddedXMPFormat)`, and originals that share a sidecar name
     /// with another as `skipped(.sidecarSharedWith(owner))`
-    /// (see `SidecarAssigner`). Entries keep the order of `items`; an item
-    /// whose file name appeared earlier is left out.
+    /// (see `SidecarAssigner`). Entries keep the order of `items`. An item
+    /// whose file name appeared earlier is left out, and the kept entry
+    /// carries `Notice.repeatedItemsIgnored`.
     public func planExport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
         try await plan(folder: folder, items: items, direction: .export)
     }
@@ -75,16 +76,14 @@ public actor XMPExchangeEngine {
     ///   writes the app's rating on export (an unrated app value as `0`) and
     ///   is skipped on import.
     ///
-    /// Throws `XMPExchangeError.stateStoreFailed` before touching any file if
-    /// the exchange state cannot be loaded. If it cannot be saved afterwards,
-    /// `apply` does not throw: the outcome carries the results and
-    /// `stateError`. Store the `importValue`s either way.
+    /// `apply` never throws. If the exchange state cannot be saved, the
+    /// outcome carries the results and `stateError`; store the
+    /// `importValue`s either way. Sidecars written before a failed save are
+    /// found in step by the next plan.
     public func apply(
         _ plan: XMPExchangePlan,
         resolutions: [String: ConflictResolution] = [:],
-    ) async throws -> XMPApplyOutcome {
-        // Fail before writing anything if the state store is unusable.
-        _ = try await store.load(folder: plan.folder)
+    ) async -> XMPApplyOutcome {
         let applier = XMPExchangeApplier(
             plan: plan,
             resolutions: resolutions,

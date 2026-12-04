@@ -59,6 +59,9 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
     public enum Notice: Hashable, Sendable {
         /// `MicrosoftPhoto:Rating` is present and will disagree after a change.
         case microsoftPhotoRatingPresent(String)
+        /// The file name was given this many more times; only the first item
+        /// (and its rating) was planned.
+        case repeatedItemsIgnored(Int)
     }
 
     public var id: String {
@@ -94,6 +97,20 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
         self.action = action
         self.observedSidecarDigest = observedSidecarDigest
         self.notices = notices
+    }
+}
+
+extension XMPPlanEntry {
+    func adding(_ notice: Notice) -> XMPPlanEntry {
+        XMPPlanEntry(
+            fileName: fileName,
+            sidecarName: sidecarName,
+            appRating: appRating,
+            sidecarRating: sidecarRating,
+            action: action,
+            observedSidecarDigest: observedSidecarDigest,
+            notices: notices + [notice],
+        )
     }
 }
 

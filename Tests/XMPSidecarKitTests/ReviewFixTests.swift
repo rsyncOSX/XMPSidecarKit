@@ -97,7 +97,7 @@ struct ReviewFixTests {
         let plan = try await failing.planExport(folder: photos, items: [
             XMPExchangeItem(fileName: "IMG_1.ARW", appRating: XMPRating(4)),
         ])
-        let outcome = try await failing.apply(plan)
+        let outcome = await failing.apply(plan)
         #expect(outcome.results.map(\.outcome) == [.written])
         #expect(outcome.stateError == .stateStoreFailed("disk full"))
         #expect(FileManager.default.fileExists(atPath: photos.appending(path: "IMG_1.xmp").path(percentEncoded: false)))
@@ -130,7 +130,7 @@ struct ReviewFixTests {
     }
 
     /// 6
-    @Test func `a forged sidecar name cannot leave the folder`() async throws {
+    @Test func `a forged sidecar name cannot leave the folder`() async {
         let entry = XMPPlanEntry(
             fileName: "IMG_1.ARW",
             sidecarName: "../escaped.xmp",
@@ -140,8 +140,8 @@ struct ReviewFixTests {
             observedSidecarDigest: nil,
         )
         let plan = XMPExchangePlan(folder: photos, direction: .export, naming: .replaceExtension, entries: [entry])
-        let results = try await engine.apply(plan).results
-        guard case .failed(.writeFailed) = results.first?.outcome else {
+        let results = await engine.apply(plan).results
+        guard case .failed(.invalidSidecarName) = results.first?.outcome else {
             Issue.record("applied as \(String(describing: results.first?.outcome))")
             return
         }
