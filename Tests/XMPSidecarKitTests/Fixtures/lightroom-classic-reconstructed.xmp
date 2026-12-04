@@ -1,0 +1,78 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0-c000 1.000000, 0000/00/00-00:00:00        ">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+    xmlns:tiff="http://ns.adobe.com/tiff/1.0/"
+    xmlns:exif="http://ns.adobe.com/exif/1.0/"
+    xmlns:aux="http://ns.adobe.com/exif/1.0/aux/"
+    xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+    xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"
+    xmlns:stEvt="http://ns.adobe.com/xap/1.0/sType/ResourceEvent#"
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:lr="http://ns.adobe.com/lightroom/1.0/"
+    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+   xmp:ModifyDate="2025-06-14T09:12:44.38+02:00"
+   xmp:CreateDate="2025-06-14T09:12:44.38+02:00"
+   xmp:CreatorTool="Adobe Photoshop Lightroom Classic 14.3 (Macintosh)"
+   xmp:Rating="3"
+   xmp:Label="Green"
+   xmp:MetadataDate="2025-07-02T21:40:11+02:00"
+   tiff:Make="SONY"
+   tiff:Model="ILCE-7RM4"
+   tiff:Orientation="1"
+   exif:ExposureTime="1/1000"
+   exif:FNumber="56/10"
+   exif:FocalLength="400/1"
+   exif:DateTimeOriginal="2025-06-14T09:12:44.38+02:00"
+   aux:LensModel="FE 200-600mm F5.6-6.3 G OSS"
+   photoshop:DateCreated="2025-06-14T09:12:44.38+02:00"
+   photoshop:SidecarForExtension="ARW"
+   xmpMM:DocumentID="xmp.did:5c1f2a40-0b0d-4d5e-9b1a-2f3c4d5e6f70"
+   xmpMM:OriginalDocumentID="2A1B3C4D5E6F708192A3B4C5D6E7F801"
+   xmpMM:InstanceID="xmp.iid:5c1f2a40-0b0d-4d5e-9b1a-2f3c4d5e6f70"
+   crs:Version="17.3"
+   crs:ProcessVersion="15.4"
+   crs:WhiteBalance="As Shot"
+   crs:Exposure2012="+0.35"
+   crs:Contrast2012="+12"
+   crs:Highlights2012="-40"
+   crs:Shadows2012="+25"
+   crs:Texture="+10"
+   crs:Clarity2012="+8"
+   crs:LensProfileEnable="1"
+   crs:HasSettings="True"
+   crs:HasCrop="False"
+   crs:AlreadyApplied="False">
+   <xmpMM:History>
+    <rdf:Seq>
+     <rdf:li
+      stEvt:action="derived"
+      stEvt:parameters="converted from image/x-sony-arw to application/rdf+xml, saved to new location"/>
+     <rdf:li
+      stEvt:action="saved"
+      stEvt:instanceID="xmp.iid:5c1f2a40-0b0d-4d5e-9b1a-2f3c4d5e6f70"
+      stEvt:when="2025-07-02T21:40:11+02:00"
+      stEvt:softwareAgent="Adobe Photoshop Lightroom Classic 14.3 (Macintosh)"
+      stEvt:changed="/metadata"/>
+    </rdf:Seq>
+   </xmpMM:History>
+   <dc:subject>
+    <rdf:Bag>
+     <rdf:li>owl</rdf:li>
+     <rdf:li>winter</rdf:li>
+    </rdf:Bag>
+   </dc:subject>
+   <lr:hierarchicalSubject>
+    <rdf:Bag>
+     <rdf:li>birds|owl</rdf:li>
+    </rdf:Bag>
+   </lr:hierarchicalSubject>
+   <crs:ToneCurvePV2012>
+    <rdf:Seq>
+     <rdf:li>0, 0</rdf:li>
+     <rdf:li>255, 255</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>

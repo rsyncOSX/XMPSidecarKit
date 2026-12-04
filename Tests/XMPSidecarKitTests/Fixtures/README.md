@@ -26,5 +26,19 @@ These are real files, kept byte for byte, named `<editor>-<case>.xmp`.
 
 It holds a keyword and the capture time, and nothing personal.
 
-Still to do: real sidecars from Lightroom Classic, Capture One and darktable,
-with any personal metadata removed.
+## Reconstructed editor sidecars
+
+None of these editors was at hand, so these files were **written by hand**
+to follow each editor's published sidecar layout. They are not exports and
+may differ from real files in details (attribute order, padding, toolkit
+strings). Replace each with a real export when one is available, and keep
+the tests.
+
+| File | Editor | Layout |
+| --- | --- | --- |
+| `lightroom-classic-reconstructed.xmp` | Lightroom Classic 14 | No packet wrapper; everything simple as attributes, including `xmp:Rating`, `xmp:Label` and an existing `xmp:MetadataDate`; `crs:` develop settings; `xmpMM:History` and `crs:ToneCurvePV2012` sequences; keywords |
+| `capture-one-reconstructed.xmp` | Capture One 16 | Packet wrapper with whitespace padding; properties as elements, including `xmp:Rating` and `xmp:Label`; an empty `Iptc4xmpCore:Location` |
+| `darktable-reconstructed.ARW.xmp` | darktable 5 | Named `<original>.xmp` (`appendExtension`); XML declaration, no packet wrapper; `xmp:Rating` as an attribute; `darktable:history` sequence of `rdf:li` with attributes |
+
+Still to do: real exports from Lightroom Classic, Capture One and darktable,
+with any personal metadata removed, to replace the reconstructed files.

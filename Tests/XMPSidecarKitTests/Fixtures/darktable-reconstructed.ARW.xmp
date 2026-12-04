@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="XMP Core 4.4.0-Exiv2">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:exif="http://ns.adobe.com/exif/1.0/"
+    xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+    xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"
+    xmlns:darktable="http://darktable.sf.net/"
+   exif:DateTimeOriginal="2025:09:21 07:41:13.512"
+   xmp:Rating="2"
+   xmpMM:DerivedFrom="_DSC1206.ARW"
+   darktable:import_timestamp="63894145273000000"
+   darktable:change_timestamp="63894146112000000"
+   darktable:export_timestamp="-1"
+   darktable:print_timestamp="-1"
+   darktable:xmp_version="5"
+   darktable:raw_params="0"
+   darktable:auto_presets_applied="1"
+   darktable:last_import_timestamp="63894145273000000"
+   darktable:history_end="3"
+   darktable:iop_order_version="5"
+   darktable:history_basic_hash="b6c3e1a2f0d94e1b8a7c6d5e4f3a2b10"
+   darktable:history_auto_hash="b6c3e1a2f0d94e1b8a7c6d5e4f3a2b10"
+   darktable:history_current_hash="0f1e2d3c4b5a69788796a5b4c3d2e1f0">
+   <darktable:masks_history>
+    <rdf:Seq/>
+   </darktable:masks_history>
+   <darktable:history>
+    <rdf:Seq>
+     <rdf:li
+      darktable:num="0"
+      darktable:operation="rawprepare"
+      darktable:enabled="1"
+      darktable:modversion="2"
+      darktable:params="00000000000000000000000000000000"
+      darktable:multi_name=""
+      darktable:multi_priority="0"
+      darktable:blendop_version="13"
+      darktable:blendop_params="gz08eJxjYGBgYAFiCQYYOOHEgAZY0QWAgAEAEswBFA=="/>
+     <rdf:li
+      darktable:num="1"
+      darktable:operation="exposure"
+      darktable:enabled="1"
+      darktable:modversion="6"
+      darktable:params="0000000000000000ae47e13f0000484200000000"
+      darktable:multi_name=""
+      darktable:multi_priority="0"
+      darktable:blendop_version="13"
+      darktable:blendop_params="gz08eJxjYGBgYAFiCQYYOOHEgAZY0QWAgAEAEswBFA=="/>
+     <rdf:li
+      darktable:num="2"
+      darktable:operation="filmicrgb"
+      darktable:enabled="1"
+      darktable:modversion="7"
+      darktable:params="gz12eJxjYGBgYAFiCQYYOOHEgAZY0QWAgAEAEswBFA=="
+      darktable:multi_name=""
+      darktable:multi_priority="0"
+      darktable:blendop_version="13"
+      darktable:blendop_params="gz08eJxjYGBgYAFiCQYYOOHEgAZY0QWAgAEAEswBFA=="/>
+    </rdf:Seq>
+   </darktable:history>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>

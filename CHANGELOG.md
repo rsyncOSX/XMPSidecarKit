@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-04
 
+- Add reconstructed Lightroom Classic, Capture One and darktable sidecars as fixtures, written to each editor's layout and marked as not real exports, with tests for reading, minimal patching and a darktable `appendExtension` round trip.
 - Add the first real editor sidecar as a fixture (DxO PhotoLab, rating as an element) with tests for reading, patching, rejecting and clearing it, and a full export-edit-import round trip.
 - Unrating in the app reaches the sidecar: when the file was rated at the last exchange and the rating is then cleared in the app, export plans the new `clearSidecarRating` action and writes `xmp:Rating="0"`. With no earlier exchange, an unrated app value is still `skipped(.noAppDecision)`.
 - Fixes from the pre-release review:

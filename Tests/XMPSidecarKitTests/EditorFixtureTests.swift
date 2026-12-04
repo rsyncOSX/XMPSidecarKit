@@ -97,4 +97,101 @@ struct EditorFixtureTests {
         let importPlan = try await engine.planImport(folder: photos, items: rated)
         #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(5))])
     }
+
+    // MARK: - Reconstructed Lightroom Classic, Capture One and darktable
+
+    /// One reconstructed sidecar: its rating and the exact lines a patch to
+    /// 5 stars must change. Nothing else may differ.
+    struct Reconstructed: Sendable, CustomTestStringConvertible {
+        let file: String
+        let rating: Int
+        let metadataDate: String?
+        let before: String
+        let after: String
+
+        var testDescription: String {
+            file
+        }
+    }
+
+    static let reconstructed: [Reconstructed] = [
+        Reconstructed(
+            file: "lightroom-classic-reconstructed.xmp",
+            rating: 3,
+            metadataDate: "2025-07-02T21:40:11+02:00",
+            before: "   xmp:Rating=\"3\"\n   xmp:Label=\"Green\"\n   xmp:MetadataDate=\"2025-07-02T21:40:11+02:00\"\n",
+            after: "   xmp:Rating=\"5\"\n   xmp:Label=\"Green\"\n   xmp:MetadataDate=\"\(whenText)\"\n",
+        ),
+        Reconstructed(
+            file: "capture-one-reconstructed.xmp",
+            rating: 4,
+            metadataDate: nil,
+            before: "         <xmp:Rating>4</xmp:Rating>\n",
+            after: "         <xmp:Rating>5</xmp:Rating>\n         <xmp:MetadataDate>\(whenText)</xmp:MetadataDate>\n",
+        ),
+        Reconstructed(
+            file: "darktable-reconstructed.ARW.xmp",
+            rating: 2,
+            metadataDate: nil,
+            before: "   xmp:Rating=\"2\"\n",
+            after: "   xmp:Rating=\"5\"\n   xmp:MetadataDate=\"\(whenText)\"\n",
+        ),
+    ]
+
+    @Test(arguments: reconstructed)
+    func `reconstructed editor sidecars read without issues`(_ sidecar: Reconstructed) throws {
+        let snapshot = try XMPSidecarReader.read(fixture(sidecar.file))
+        #expect(snapshot.rating == XMPRating(sidecar.rating))
+        #expect(snapshot.formIssue == nil)
+        #expect(snapshot.unsupportedRatingText == nil)
+        #expect(snapshot.metadataDate == sidecar.metadataDate)
+    }
+
+    @Test(arguments: reconstructed)
+    func `reconstructed editor sidecars change only rating and date`(_ sidecar: Reconstructed) throws {
+        let data = try fixture(sidecar.file)
+        let before = try #require(String(data: data, encoding: .utf8))
+        let after = try XMPSidecarPatcher.updatedSidecar(
+            from: data,
+            rating: #require(XMPRating(5)),
+            metadataDate: Self.when,
+            timeZone: Self.oslo,
+        )
+        #expect(before.contains(sidecar.before))
+        #expect(String(data: after, encoding: .utf8) == before.replacingOccurrences(of: sidecar.before, with: sidecar.after))
+    }
+
+    @Test func `darktable: the sidecar beside IMG.ARW is IMG.ARW.xmp and round-trips`() async throws {
+        let folder = try TemporaryFolder()
+        let photos = folder.url.appending(path: "darktable", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        try fixture("darktable-reconstructed.ARW.xmp").write(to: photos.appending(path: "_DSC1206.ARW.xmp"))
+        // A Lightroom-style name beside it must not be picked up.
+        try fixture("lightroom-classic-reconstructed.xmp").write(to: photos.appending(path: "_DSC1206.xmp"))
+        let engine = XMPExchangeEngine(
+            naming: .appendExtension,
+            store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
+            now: { Self.when },
+            timeZone: Self.oslo,
+        )
+
+        let unrated = [XMPExchangeItem(fileName: "_DSC1206.ARW", appRating: nil)]
+        let importPlan = try await engine.planImport(folder: photos, items: unrated)
+        #expect(importPlan.entries.map(\.sidecarName) == ["_DSC1206.ARW.xmp"])
+        #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(2))])
+        let imported = await engine.apply(importPlan).results
+        try await engine.recordImported(imported, in: importPlan)
+
+        // Rated 4 in the app afterwards: export writes darktable's file only.
+        let lightroomBefore = try Data(contentsOf: photos.appending(path: "_DSC1206.xmp"))
+        let rated = [XMPExchangeItem(fileName: "_DSC1206.ARW", appRating: XMPRating(4))]
+        let export = try await engine.planExport(folder: photos, items: rated)
+        #expect(export.entries.map(\.action) == [.updateSidecar])
+        #expect(await engine.apply(export).results.map(\.outcome) == [.written])
+        let written = try String(contentsOf: photos.appending(path: "_DSC1206.ARW.xmp"), encoding: .utf8)
+        #expect(written.contains(#"xmp:Rating="4""#))
+        #expect(written.contains(#"darktable:operation="filmicrgb""#))
+        #expect(try Data(contentsOf: photos.appending(path: "_DSC1206.xmp")) == lightroomBefore)
+    }
 }
+
