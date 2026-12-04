@@ -13,18 +13,31 @@ struct XMPExchangeApplier {
     let metadataDate: Date
     let timeZone: TimeZone
     var fileManager: FileManager = .default
+    var progress: XMPProgressHandler?
 
     /// Results in plan order, plus the records to save for files that are now
-    /// in step on both sides.
+    /// in step on both sides. Checks for cancellation before each file; once
+    /// cancelled, the remaining entries are reported as `cancelled`.
     func run() -> (results: [XMPApplyResult], records: [String: XMPExchangeRecord]) {
         var results: [XMPApplyResult] = []
         var records: [String: XMPExchangeRecord] = [:]
+        results.reserveCapacity(plan.entries.count)
         for entry in plan.entries {
+            if Task.isCancelled {
+                results.append(XMPApplyResult(fileName: entry.fileName, outcome: .cancelled))
+                continue
+            }
             let (outcome, record) = apply(entry)
             results.append(XMPApplyResult(fileName: entry.fileName, outcome: outcome))
             if let record {
                 records[entry.fileName] = record
             }
+            progress?(XMPExchangeProgress(
+                phase: .applying,
+                completed: results.count,
+                total: plan.entries.count,
+                fileName: entry.fileName,
+            ))
         }
         return (results, records)
     }

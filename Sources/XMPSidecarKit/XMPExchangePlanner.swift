@@ -21,7 +21,13 @@ struct XMPExchangePlanner {
         case failed(XMPExchangeError)
     }
 
-    func plan(_ items: [XMPExchangeItem], direction: XMPExchangeDirection) -> XMPExchangePlan {
+    /// Throws `CancellationError` if the task is cancelled; it checks before
+    /// each file. Reports progress after each file.
+    func plan(
+        _ items: [XMPExchangeItem],
+        direction: XMPExchangeDirection,
+        progress: XMPProgressHandler? = nil,
+    ) throws -> XMPExchangePlan {
         // One entry per file name: the first item wins. Entries are identified
         // by file name, and a repeated name would otherwise share its own sidecar.
         var repeats: [String: Int] = [:]
@@ -37,37 +43,55 @@ struct XMPExchangePlanner {
         // Links and folders too: a name that exists must never plan as a new sidecar.
         let onDisk = SidecarLocator.sidecarFilesOnDisk(in: folder, fileManager: fileManager, regularFilesOnly: false)
 
-        let entries = items.map { item -> XMPPlanEntry in
-            let appRating = Self.normalised(item.appRating)
-            guard SidecarNaming.isPlainFileName(item.fileName) else {
-                return failed(
-                    item.fileName,
-                    appRating: appRating,
-                    error: .unreadableSidecar("\"\(item.fileName)\" is not a file name in the folder"),
-                )
-            }
-            switch assignments[item.fileName] {
-            case let .owns(newName):
-                let diskName = onDisk[newName.lowercased()]
-                let status = diskName.map { readSidecar(named: $0, direction: direction) } ?? .missing
-                return entry(
-                    for: item.fileName,
-                    appRating: appRating,
-                    sidecarName: diskName ?? newName,
-                    status: status,
-                    direction: direction,
-                )
-            case let .sharedWith(owner):
-                return skipped(item.fileName, appRating: appRating, reason: .sidecarSharedWith(owner))
-            case .embeddedXMPFormat, nil:
-                return skipped(item.fileName, appRating: appRating, reason: .embeddedXMPFormat)
-            }
+        var entries: [XMPPlanEntry] = []
+        entries.reserveCapacity(items.count)
+        for item in items {
+            try Task.checkCancellation()
+            entries.append(planEntry(for: item, assignment: assignments[item.fileName], onDisk: onDisk, direction: direction))
+            progress?(XMPExchangeProgress(
+                phase: .planning,
+                completed: entries.count,
+                total: items.count,
+                fileName: item.fileName,
+            ))
         }
-        .map { entry -> XMPPlanEntry in
+        let noted = entries.map { entry -> XMPPlanEntry in
             guard let count = repeats[entry.fileName], count > 0 else { return entry }
             return entry.adding(.repeatedItemsIgnored(count))
         }
-        return XMPExchangePlan(folder: folder, direction: direction, naming: naming, entries: entries)
+        return XMPExchangePlan(folder: folder, direction: direction, naming: naming, entries: noted)
+    }
+
+    private func planEntry(
+        for item: XMPExchangeItem,
+        assignment: SidecarAssignment?,
+        onDisk: [String: String],
+        direction: XMPExchangeDirection,
+    ) -> XMPPlanEntry {
+        let appRating = Self.normalised(item.appRating)
+        guard SidecarNaming.isPlainFileName(item.fileName) else {
+            return failed(
+                item.fileName,
+                appRating: appRating,
+                error: .unreadableSidecar("\"\(item.fileName)\" is not a file name in the folder"),
+            )
+        }
+        switch assignment {
+        case let .owns(newName):
+            let diskName = onDisk[newName.lowercased()]
+            let status = diskName.map { readSidecar(named: $0, direction: direction) } ?? .missing
+            return entry(
+                for: item.fileName,
+                appRating: appRating,
+                sidecarName: diskName ?? newName,
+                status: status,
+                direction: direction,
+            )
+        case let .sharedWith(owner):
+            return skipped(item.fileName, appRating: appRating, reason: .sidecarSharedWith(owner))
+        case .embeddedXMPFormat, nil:
+            return skipped(item.fileName, appRating: appRating, reason: .embeddedXMPFormat)
+        }
     }
 
     // MARK: - One file

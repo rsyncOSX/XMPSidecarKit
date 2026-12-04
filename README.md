@@ -71,12 +71,17 @@ let engine = XMPExchangeEngine(
     store: JSONFileExchangeStateStore(fileURL: stateURL),
 )
 
-// Export
-let plan = try await engine.planExport(folder: catalogFolder, items: items)
+// Export. Every step can report progress, and cancelling the task stops it
+// between files.
+let plan = try await engine.planExport(folder: catalogFolder, items: items) { progress in
+    Task { @MainActor in model.progress = progress.fractionCompleted }
+}
 // show plan.entries, collect resolutions for plan.conflicts
 let outcome = await engine.apply(plan, resolutions: resolutions)
 // outcome.results: one result per entry. outcome.stateError is set when the
 // files were handled but the exchange state could not be saved.
+// outcome.wasCancelled: the task was cancelled; files not reached are
+// .cancelled, and the ones handled before are recorded.
 
 // Import (or keepSidecar results from an export)
 let importPlan = try await engine.planImport(folder: catalogFolder, items: items)

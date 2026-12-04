@@ -41,25 +41,39 @@ public actor XMPExchangeEngine {
     /// (see `SidecarAssigner`). Entries keep the order of `items`. An item
     /// whose file name appeared earlier is left out, and the kept entry
     /// carries `Notice.repeatedItemsIgnored`.
-    public func planExport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
-        try await plan(folder: folder, items: items, direction: .export)
+    ///
+    /// Throws `CancellationError` if the task is cancelled; nothing has been
+    /// written, so nothing needs undoing. `progress` is called after each file.
+    public func planExport(
+        folder: URL,
+        items: [XMPExchangeItem],
+        progress: XMPProgressHandler? = nil,
+    ) async throws -> XMPExchangePlan {
+        try await plan(folder: folder, items: items, direction: .export, progress: progress)
     }
 
     /// What an import would do with each file. Reads sidecars and the
     /// exchange state; writes nothing. A sidecar that is a symbolic link to a
     /// regular file is read through the link; export refuses such links.
-    public func planImport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
-        try await plan(folder: folder, items: items, direction: .import)
+    /// Cancellation and progress work as for `planExport`.
+    public func planImport(
+        folder: URL,
+        items: [XMPExchangeItem],
+        progress: XMPProgressHandler? = nil,
+    ) async throws -> XMPExchangePlan {
+        try await plan(folder: folder, items: items, direction: .import, progress: progress)
     }
 
     private func plan(
         folder: URL,
         items: [XMPExchangeItem],
         direction: XMPExchangeDirection,
+        progress: XMPProgressHandler?,
     ) async throws -> XMPExchangePlan {
+        try Task.checkCancellation()
         let state = try await store.load(folder: folder)
         let planner = XMPExchangePlanner(folder: folder, naming: naming, formats: formats, state: state)
-        return planner.plan(items, direction: direction)
+        return try planner.plan(items, direction: direction, progress: progress)
     }
 
     /// Carries out a plan.
@@ -80,15 +94,23 @@ public actor XMPExchangeEngine {
     /// outcome carries the results and `stateError`; store the
     /// `importValue`s either way. Sidecars written before a failed save are
     /// found in step by the next plan.
+    ///
+    /// Cancelling the task stops `apply` between files, never inside one: a
+    /// sidecar is either fully written or untouched. Files not reached are
+    /// reported as `cancelled` (see `XMPApplyOutcome.wasCancelled`), and the
+    /// files handled before are recorded as usual. `progress` is called after
+    /// each file.
     public func apply(
         _ plan: XMPExchangePlan,
         resolutions: [String: ConflictResolution] = [:],
+        progress: XMPProgressHandler? = nil,
     ) async -> XMPApplyOutcome {
         let applier = XMPExchangeApplier(
             plan: plan,
             resolutions: resolutions,
             metadataDate: now(),
             timeZone: timeZone,
+            progress: progress,
         )
         let (results, records) = applier.run()
         guard !records.isEmpty else { return XMPApplyOutcome(results: results) }

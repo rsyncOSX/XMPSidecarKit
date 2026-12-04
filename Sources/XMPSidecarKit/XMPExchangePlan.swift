@@ -155,6 +155,9 @@ public struct XMPApplyResult: Identifiable, Hashable, Sendable {
         case skipped
         /// Retryable; never recorded as exchanged.
         case failed(XMPExchangeError)
+        /// The task was cancelled before this file was reached. Nothing was
+        /// done to it; plan again to carry on.
+        case cancelled
     }
 
     public var id: String {
@@ -184,4 +187,43 @@ public struct XMPApplyOutcome: Hashable, Sendable {
         self.results = results
         self.stateError = stateError
     }
+
+    /// True when the task was cancelled before every file was handled. The
+    /// files handled before that are in `results` as usual, and recorded.
+    public var wasCancelled: Bool {
+        results.contains { $0.outcome == .cancelled }
+    }
 }
+
+/// How far `plan` or `apply` has come. Reported once per file, after it is
+/// handled, on the engine's actor: hop to the main actor before touching UI.
+public struct XMPExchangeProgress: Hashable, Sendable {
+    public enum Phase: Hashable, Sendable {
+        /// Reading sidecars for a plan.
+        case planning
+        /// Writing sidecars or collecting import values.
+        case applying
+    }
+
+    public let phase: Phase
+    /// Files handled so far, including `fileName`.
+    public let completed: Int
+    public let total: Int
+    /// The file just handled.
+    public let fileName: String
+
+    public init(phase: Phase, completed: Int, total: Int, fileName: String) {
+        self.phase = phase
+        self.completed = completed
+        self.total = total
+        self.fileName = fileName
+    }
+
+    /// `0...1`; `1` for an empty plan.
+    public var fractionCompleted: Double {
+        total == 0 ? 1 : Double(completed) / Double(total)
+    }
+}
+
+/// Receives progress from `plan` and `apply`.
+public typealias XMPProgressHandler = @Sendable (XMPExchangeProgress) -> Void
