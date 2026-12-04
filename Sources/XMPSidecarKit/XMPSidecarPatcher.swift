@@ -7,7 +7,7 @@ import Foundation
 /// same. A missing sidecar gets a minimal new one. Every result is verified by
 /// reading it back before it is returned; nothing here touches the disk.
 enum XMPSidecarPatcher {
-    static let toolkitName = "XMPSidecarKit 0.1"
+    static let toolkitName = "XMPSidecarKit 1.0.0"
 
     /// The sidecar bytes to write: `existing` patched, or a new sidecar when
     /// `existing` is nil. Throws `unsupportedXMPForm` for a file the patch
