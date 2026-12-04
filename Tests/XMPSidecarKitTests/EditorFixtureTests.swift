@@ -194,4 +194,3 @@ struct EditorFixtureTests {
         #expect(try Data(contentsOf: photos.appending(path: "_DSC1206.xmp")) == lightroomBefore)
     }
 }
-
