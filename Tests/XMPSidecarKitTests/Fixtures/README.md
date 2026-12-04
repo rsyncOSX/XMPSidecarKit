@@ -23,8 +23,9 @@ These are real files, kept byte for byte, named `<editor>-<case>.xmp`.
 | File | Editor | Case |
 | --- | --- | --- |
 | `dxo-photolab-rating-element-0.xmp` | DxO PhotoLab, XMP Core 5.5.0 (2023; exact PhotoLab version not recorded) | Rating `0` as an element, packet wrapper without padding or a final line break, keywords in `dc:subject` and `lr:hierarchicalSubject`, a blank `dc:description` |
+| `dxo-photolab-kit-edited-5.xmp` | DxO PhotoLab, then XMPSidecarKit 1.0.0 | The same DxO layout after RawCull exported 5 stars in place: `xmp:Rating` changed from `0` to `5` and an `xmp:MetadataDate` element inserted after it; nothing else touched |
 
-It holds a keyword and the capture time, and nothing personal.
+They hold a keyword and the capture time, and nothing personal.
 
 ## Reconstructed editor sidecars
 

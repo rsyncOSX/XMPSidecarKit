@@ -98,6 +98,69 @@ struct EditorFixtureTests {
         #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(5))])
     }
 
+    // MARK: - DxO PhotoLab sidecar after an in-place edit by XMPSidecarKit
+
+    private static let dxoEdited = "dxo-photolab-kit-edited-5.xmp"
+    private static let dxoEditedDate = "2026-12-04T20:16:07+01:00"
+
+    @Test func `DxO edited in place: reads as 5 stars with the written date`() throws {
+        let snapshot = try XMPSidecarReader.read(fixture(Self.dxoEdited))
+        #expect(snapshot.rating == XMPRating(5))
+        #expect(snapshot.metadataDate == Self.dxoEditedDate)
+        #expect(snapshot.unsupportedRatingText == nil)
+        #expect(snapshot.formIssue == nil)
+        let paths = try XMPSidecarReader.properties(of: fixture(Self.dxoEdited)).map(\.path)
+        #expect(paths.contains { $0.hasPrefix("dc:subject") })
+        #expect(paths.contains { $0.hasPrefix("lr:hierarchicalSubject") })
+    }
+
+    @Test func `DxO edited in place: differs from the DxO original only in rating and date`() throws {
+        // Both files come from the same shoot; the capture time is the only
+        // other difference, because they belong to different photos.
+        let original = try #require(String(data: fixture(Self.dxo), encoding: .utf8))
+        let edited = try #require(String(data: fixture(Self.dxoEdited), encoding: .utf8))
+        let restored = edited
+            .replacingOccurrences(
+                of: "         <xmp:Rating>5</xmp:Rating>\n         <xmp:MetadataDate>\(Self.dxoEditedDate)</xmp:MetadataDate>\n",
+                with: "         <xmp:Rating>0</xmp:Rating>\n",
+            )
+            .replacingOccurrences(of: "2023-10-04T10:51:36.118+01:00", with: "2023-10-04T10:50:50.61+01:00")
+        #expect(restored != edited)
+        #expect(restored == original)
+    }
+
+    @Test func `DxO edited in place: a second edit replaces the date it wrote`() throws {
+        let data = try fixture(Self.dxoEdited)
+        let before = try #require(String(data: data, encoding: .utf8))
+        let after = try XMPSidecarPatcher.updatedSidecar(
+            from: data,
+            rating: #require(XMPRating(3)),
+            metadataDate: Self.when,
+            timeZone: Self.oslo,
+        )
+        let expected = before
+            .replacingOccurrences(of: "<xmp:Rating>5</xmp:Rating>", with: "<xmp:Rating>3</xmp:Rating>")
+            .replacingOccurrences(of: Self.dxoEditedDate, with: Self.whenText)
+        #expect(expected != before)
+        #expect(String(data: after, encoding: .utf8) == expected)
+    }
+
+    @Test func `DxO edited in place: imports 5 stars into an unrated app`() async throws {
+        let folder = try TemporaryFolder()
+        let photos = folder.url.appending(path: "moskus", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        try fixture(Self.dxoEdited).write(to: photos.appending(path: "DSC06795.xmp"))
+        let engine = XMPExchangeEngine(
+            naming: .replaceExtension,
+            store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
+            now: { Self.when },
+            timeZone: Self.oslo,
+        )
+        let unrated = [XMPExchangeItem(fileName: "DSC06795.ARW", appRating: nil)]
+        let plan = try await engine.planImport(folder: photos, items: unrated)
+        #expect(plan.entries.map(\.action) == [.importRating(XMPRating(5))])
+    }
+
     // MARK: - Reconstructed Lightroom Classic, Capture One and darktable
 
     /// One reconstructed sidecar: its rating and the exact lines a patch to
