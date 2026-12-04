@@ -4,8 +4,12 @@ Exchange star ratings and reject state between a macOS photo app and editors
 through XMP sidecar files beside the originals. The host keeps ownership of its
 rating store, file access and presentation.
 
-**Requirements:** Swift 6.2+, macOS 26+. **Status:** scaffold, unreleased API.
+**Requirements:** Swift 6.2+, macOS 26+. **Status:** 1.0.0, stable API.
 MIT licensed. No external package dependencies.
+
+```swift
+.package(url: "https://github.com/rsyncOSX/XMPSidecarKit.git", from: "1.0.0")
+```
 
 Design: [XMPSidecarKit Design](https://techrawcull.netlify.app/docs/packages/xmpsidecarkit/)
 in the RawCull technical documentation.
@@ -37,16 +41,18 @@ in the RawCull technical documentation.
 
 ## Status
 
+All pieces of the design are implemented in 1.0.0.
+
 | Piece | State |
 | --- | --- |
 | `XMPRating`, `SidecarNaming`, `SidecarFormatPolicy`, `SidecarAssigner` | Implemented, tested |
 | `SidecarLocator` (case-insensitive, format-aware) | Implemented, tested |
 | `JSONFileExchangeStateStore`, XMP date formatting | Implemented, tested |
-| Plan, entry, notice and result types; `XMPNamespace` | Defined |
-| `XMPSidecarUI.XMPExchangePlanList` | Defined |
-| `XMPSidecarReader` (ImageIO), `XMPTextLayout`, `XMPSidecarPatcher`, `XMPSidecarVerifier` | Implemented, tested (step 1) |
-| `planExport`, `planImport` (`XMPExchangePlanner`) | Implemented, tested (step 2) |
-| `apply`, `recordImported` (`XMPExchangeApplier`, `AtomicFileWriter`) | Implemented, tested (step 3) |
+| `XMPSidecarReader` (ImageIO), `XMPTextLayout`, `XMPSidecarPatcher`, `XMPSidecarVerifier` | Implemented, tested |
+| `planExport`, `planImport` (`XMPExchangePlanner`) | Implemented, tested |
+| `apply`, `recordImported` (`XMPExchangeApplier`, `AtomicFileWriter`) | Implemented, tested |
+| Plan, entry, notice and result types; `XMPNamespace` | Implemented |
+| `XMPSidecarUI.XMPExchangePlanList` | Implemented; exercised by the RawCullXMP test app, no automated tests |
 
 Test fixtures are synthetic until real editor sidecars are added; see
 `Tests/XMPSidecarKitTests/Fixtures/README.md`.

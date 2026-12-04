@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-04
 
 - New sidecars name the toolkit as `XMPSidecarKit 1.0.0` in `x:xmptk` (was `0.1`).
 - Implement step 3: `apply` writes export plans (create or patch, verify, atomic swap) and returns import values; `recordImported` records them after the host stores them. A sidecar changed since planning fails with `staleSidecar` and is left untouched. Conflicts follow the given resolutions; `keepApp` with an unrated app value writes `0` on export and does nothing on import. Exchange state is saved once per apply, only for written and agreed files. Remove `XMPExchangeError.notImplemented`.
@@ -8,4 +8,3 @@
 - Implement step 1: read sidecars with ImageIO by namespace; scan the text for the rating and metadata date under any prefix, refusing duplicated and nested forms; patch only those values or insert them into the right `rdf:Description`; create minimal sidecars without a packet wrapper; verify every result by reading it back and comparing all other properties. Treat well-formed XMP without properties as an empty sidecar.
 - Align with the design after the Adobe XMP Toolkit comparison: `SidecarFormatPolicy` (proprietary RAW only), `SidecarAssigner` for RAW+JPEG pairs, case-insensitive and format-aware `SidecarLocator`, `XMPNamespace`, XMP date formatting, new skip reasons (`unsupportedRating`, `embeddedXMPFormat`, `sidecarSharedWith`, `unsupportedXMPForm`), plan-entry notices, and reader and patcher stubs.
 - Scaffold the package: rating values, sidecar naming, sidecar lookup for copy lists, exchange-state store, plan and result types, optional SwiftUI plan list.
-- Exchange planning, XMP merge and apply are stubs.
