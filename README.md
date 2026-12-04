@@ -32,6 +32,9 @@ in the RawCull technical documentation.
   pairs the sidecar belongs to the RAW file.
 - Detects changes on both sides against the last exchange, never by timestamp.
   Conflicts are reported for the user to resolve.
+- A rating cleared in the app after an exchange is exported as `0`
+  (`clearSidecarRating`). Without an earlier exchange, an unrated file is no
+  decision and its sidecar is left alone.
 - Never writes into image files, never creates a sidecar for a file without a
   decision, and never resolves security-scoped bookmarks.
 - Works in XMP values only (`-1` reject, `0` unrated, `1...5` stars). Host

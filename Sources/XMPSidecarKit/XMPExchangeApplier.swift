@@ -45,6 +45,11 @@ struct XMPExchangeApplier {
         case .createSidecar, .updateSidecar:
             return write(entry, rating: entry.appRating)
 
+        case .clearSidecarRating:
+            // Only ever an existing sidecar: a missing one has nothing to clear.
+            guard entry.observedSidecarDigest != nil else { return (.failed(.staleSidecar), nil) }
+            return write(entry, rating: .unrated)
+
         case .unchanged:
             // Both sides agree. Record the current bytes, so a sidecar edited
             // elsewhere without touching the rating is not flagged next time.

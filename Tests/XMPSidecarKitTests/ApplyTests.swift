@@ -161,6 +161,39 @@ struct ApplyTests {
         #expect(again.entries.first?.action == .unchanged)
     }
 
+    @Test func `unrating in the app clears the sidecar on the next export`() async throws {
+        _ = try await engine.apply(engine.planExport(folder: photos, items: [item("a.ARW", 3)]))
+        #expect(try String(bytes: data("a.xmp"), encoding: .utf8)?.contains(#"xmp:Rating="3""#) == true)
+
+        // Cleared in RawCull; the sidecar is as the last export left it.
+        let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", nil)])
+        #expect(plan.entries.first?.action == .clearSidecarRating)
+        let results = await engine.apply(plan).results
+        #expect(outcomes(results) == ["a.ARW": .written])
+        #expect(try String(bytes: data("a.xmp"), encoding: .utf8)?.contains(#"xmp:Rating="0""#) == true)
+        #expect(try await records()["a.ARW"]?.rating == nil)
+
+        let again = try await engine.planExport(folder: photos, items: [item("a.ARW", nil)])
+        #expect(again.entries.first?.action == .unchanged)
+        let importAgain = try await engine.planImport(folder: photos, items: [item("a.ARW", nil)])
+        #expect(importAgain.entries.first?.action == .unchanged)
+    }
+
+    @Test func `a forged clear for a missing sidecar fails as stale`() async {
+        let plan = XMPExchangePlan(folder: photos, direction: .export, naming: .replaceExtension, entries: [
+            XMPPlanEntry(
+                fileName: "a.ARW",
+                sidecarName: "a.xmp",
+                appRating: nil,
+                sidecarRating: nil,
+                action: .clearSidecarRating,
+                observedSidecarDigest: nil,
+            ),
+        ])
+        #expect(await outcomes(engine.apply(plan).results) == ["a.ARW": .failed(.staleSidecar)])
+        #expect(!FileManager.default.fileExists(atPath: photos.appending(path: "a.xmp").path(percentEncoded: false)))
+    }
+
     @Test func `keep app on import writes nothing`() async throws {
         try write("a.xmp", rating: "1")
         let before = try data("a.xmp")

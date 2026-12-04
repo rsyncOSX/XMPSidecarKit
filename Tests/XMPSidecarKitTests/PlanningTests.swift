@@ -65,8 +65,8 @@ struct ChangeDetectionRuleTests {
         #expect(action(app: 3, sidecar: nil, digest: "new", record: record(3), .import) == .importRating(nil))
     }
 
-    @Test func `rating cleared in RawCull leaves the sidecar alone`() {
-        #expect(action(app: nil, sidecar: 3, digest: "old", record: record(3), .export) == .skipped(.noAppDecision))
+    @Test func `rating cleared in RawCull clears the sidecar on export`() {
+        #expect(action(app: nil, sidecar: 3, digest: "old", record: record(3), .export) == .clearSidecarRating)
         #expect(action(app: nil, sidecar: 3, digest: "old", record: record(3), .import) == .skipped(.appNewer))
     }
 

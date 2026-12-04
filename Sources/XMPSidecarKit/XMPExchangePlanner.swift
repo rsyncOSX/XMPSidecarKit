@@ -207,7 +207,9 @@ struct XMPExchangePlanner {
             return .unchanged
         case (true, false):
             switch direction {
-            case .export: return appRating == nil ? .skipped(.noAppDecision) : .updateSidecar
+            // A record with a rating, now cleared in the app: the photographer
+            // unrated the file, so the sidecar follows.
+            case .export: return appRating == nil ? .clearSidecarRating : .updateSidecar
             case .import: return .skipped(.appNewer)
             }
         case (false, true):
@@ -256,7 +258,7 @@ struct XMPExchangePlanner {
 
     static func writesSidecar(_ action: XMPPlanEntry.Action) -> Bool {
         switch action {
-        case .createSidecar, .updateSidecar, .conflict: true
+        case .createSidecar, .updateSidecar, .clearSidecarRating, .conflict: true
         default: false
         }
     }

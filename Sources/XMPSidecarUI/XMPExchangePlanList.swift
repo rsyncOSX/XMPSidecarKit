@@ -65,6 +65,7 @@ public struct XMPExchangePlanList: View {
         switch action {
         case .createSidecar: "Create sidecar"
         case .updateSidecar: "Update sidecar"
+        case .clearSidecarRating: "Clear rating in sidecar"
         case let .importRating(rating): "Import \(rating?.description ?? "unrated")"
         case .unchanged: "Unchanged"
         case .conflict: "Conflict"

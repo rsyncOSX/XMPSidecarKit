@@ -1,7 +1,9 @@
 import Foundation
 
 /// One file the host wants to exchange, with its current app-side rating
-/// already translated to XMP values. `nil` means the app has no decision.
+/// already translated to XMP values. `nil` means the app has no rating: no
+/// decision on a first exchange, a cleared rating after one (see
+/// `XMPPlanEntry.Action.clearSidecarRating`).
 public struct XMPExchangeItem: Hashable, Sendable {
     public let fileName: String
     public let appRating: XMPRating?
@@ -45,6 +47,11 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
         case createSidecar
         /// Export: merge `xmp:Rating` into the existing sidecar.
         case updateSidecar
+        /// Export: the app's rating was cleared after the last exchange, so
+        /// the sidecar's rating is set to `0` (unrated). Only planned when a
+        /// record shows the two sides last agreed on a rating; with no record,
+        /// an unrated app value is `skipped(.noAppDecision)`.
+        case clearSidecarRating
         /// Import: the value the host should apply. `nil` clears the app rating.
         case importRating(XMPRating?)
         case unchanged

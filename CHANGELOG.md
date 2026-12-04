@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-04
 
+- Unrating in the app reaches the sidecar: when the file was rated at the last exchange and the rating is then cleared in the app, export plans the new `clearSidecarRating` action and writes `xmp:Rating="0"`. With no earlier exchange, an unrated app value is still `skipped(.noAppDecision)`.
 - Fixes from the pre-release review:
   - Insert a missing rating only into an `rdf:Description` that binds the XMP prefix itself. `xmlns:xmpMM` no longer counts as a declaration of `xmp`.
   - A symbolic link or folder with a sidecar's name plans as `failed(.unreadableSidecar)`. Before, it was planned as a new sidecar and then failed as `staleSidecar` on every retry.
