@@ -5,8 +5,8 @@ import Foundation
 /// The host passes plain folder URLs it already has access to; the engine
 /// never resolves security-scoped bookmarks.
 ///
-/// Scaffold: planning, merging and writing follow the implementation order in
-/// the XMPSidecarKit design (steps 1–3) and currently throw `notImplemented`.
+/// Planning is implemented (step 2). Applying a plan and recording state are
+/// step 3 and currently throw `notImplemented`.
 public actor XMPExchangeEngine {
     public let naming: SidecarNaming
     public let formats: SidecarFormatPolicy
@@ -22,16 +22,31 @@ public actor XMPExchangeEngine {
         self.store = store
     }
 
+    /// What an export would do with each file. Reads sidecars and the
+    /// exchange state; writes nothing.
+    ///
     /// Originals in an embedded-XMP format are planned as
     /// `skipped(.embeddedXMPFormat)`, and originals that share a sidecar name
     /// with another as `skipped(.sidecarSharedWith(owner))`
-    /// (see `SidecarAssigner`).
-    public func planExport(folder _: URL, items _: [XMPExchangeItem]) async throws -> XMPExchangePlan {
-        throw XMPExchangeError.notImplemented("planExport")
+    /// (see `SidecarAssigner`). Entries keep the order of `items`.
+    public func planExport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
+        try await plan(folder: folder, items: items, direction: .export)
     }
 
-    public func planImport(folder _: URL, items _: [XMPExchangeItem]) async throws -> XMPExchangePlan {
-        throw XMPExchangeError.notImplemented("planImport")
+    /// What an import would do with each file. Reads sidecars and the
+    /// exchange state; writes nothing.
+    public func planImport(folder: URL, items: [XMPExchangeItem]) async throws -> XMPExchangePlan {
+        try await plan(folder: folder, items: items, direction: .import)
+    }
+
+    private func plan(
+        folder: URL,
+        items: [XMPExchangeItem],
+        direction: XMPExchangeDirection,
+    ) async throws -> XMPExchangePlan {
+        let state = try await store.load(folder: folder)
+        let planner = XMPExchangePlanner(folder: folder, naming: naming, formats: formats, state: state)
+        return planner.plan(items, direction: direction)
     }
 
     /// Export: patches or creates sidecars, sets `xmp:MetadataDate`, verifies

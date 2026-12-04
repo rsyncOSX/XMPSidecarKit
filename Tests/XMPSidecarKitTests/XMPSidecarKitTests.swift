@@ -88,14 +88,15 @@ struct FixtureTests {
 
 @Suite("Engine scaffold")
 struct EngineScaffoldTests {
-    @Test func `planning is not implemented yet`() async throws {
+    @Test func `applying is not implemented yet`() async throws {
         let folder = try TemporaryFolder()
         let engine = XMPExchangeEngine(
             naming: .replaceExtension,
             store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
         )
-        await #expect(throws: XMPExchangeError.notImplemented("planExport")) {
-            _ = try await engine.planExport(folder: folder.url, items: [])
+        let plan = XMPExchangePlan(folder: folder.url, direction: .export, naming: .replaceExtension, entries: [])
+        await #expect(throws: XMPExchangeError.notImplemented("apply")) {
+            _ = try await engine.apply(plan)
         }
     }
 }

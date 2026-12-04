@@ -45,7 +45,8 @@ in the RawCull technical documentation.
 | Plan, entry, notice and result types; `XMPNamespace` | Defined |
 | `XMPSidecarUI.XMPExchangePlanList` | Defined |
 | `XMPSidecarReader` (ImageIO), `XMPTextLayout`, `XMPSidecarPatcher`, `XMPSidecarVerifier` | Implemented, tested (step 1) |
-| `planExport`, `planImport`, `apply`, `recordImported` | Stubs throwing `notImplemented` |
+| `planExport`, `planImport` (`XMPExchangePlanner`) | Implemented, tested (step 2) |
+| `apply`, `recordImported` | Stubs throwing `notImplemented` (step 3) |
 
 Test fixtures are synthetic until real editor sidecars are added; see
 `Tests/XMPSidecarKitTests/Fixtures/README.md`.
