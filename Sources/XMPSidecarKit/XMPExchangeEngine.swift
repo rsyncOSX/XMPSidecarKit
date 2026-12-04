@@ -5,21 +5,31 @@ import Foundation
 /// The host passes plain folder URLs it already has access to; the engine
 /// never resolves security-scoped bookmarks.
 ///
-/// Planning is implemented (step 2). Applying a plan and recording state are
-/// step 3 and currently throw `notImplemented`.
+/// Typical use: `planExport` or `planImport`, show the plan, collect conflict
+/// resolutions, `apply`, and for imported values store them in the app and
+/// then call `recordImported`.
 public actor XMPExchangeEngine {
     public let naming: SidecarNaming
     public let formats: SidecarFormatPolicy
     private let store: any XMPExchangeStateStore
+    private let now: @Sendable () -> Date
+    private let timeZone: TimeZone
 
+    /// - Parameters:
+    ///   - now: The time written to `xmp:MetadataDate`. Injected for tests.
+    ///   - timeZone: The offset written with that time.
     public init(
         naming: SidecarNaming,
         formats: SidecarFormatPolicy = .proprietaryRAW,
         store: any XMPExchangeStateStore,
+        now: @escaping @Sendable () -> Date = { Date() },
+        timeZone: TimeZone = .current,
     ) {
         self.naming = naming
         self.formats = formats
         self.store = store
+        self.now = now
+        self.timeZone = timeZone
     }
 
     /// What an export would do with each file. Reads sidecars and the
@@ -49,21 +59,60 @@ public actor XMPExchangeEngine {
         return planner.plan(items, direction: direction)
     }
 
-    /// Export: patches or creates sidecars, sets `xmp:MetadataDate`, verifies
-    /// each result by reading it back, swaps it in atomically and records state
-    /// for each successful file.
-    /// Import: returns values for the host to apply; nothing is recorded until
-    /// the host calls `recordImported(_:in:)`.
+    /// Carries out a plan.
+    ///
+    /// - Export: creates or patches sidecars, sets `xmp:MetadataDate`, verifies
+    ///   each result by reading it back and swaps it in atomically. A sidecar
+    ///   that changed since planning fails with `staleSidecar` and is left as
+    ///   it is. Written and unchanged files are recorded.
+    /// - Import: returns `importValue` for the host to store; nothing is
+    ///   recorded until the host calls `recordImported(_:in:)`. Import never
+    ///   writes sidecars.
+    /// - Conflicts follow `resolutions`; a conflict without one is skipped.
+    ///   `keepSidecar` returns `importValue` in either direction. `keepApp`
+    ///   writes the app's rating on export (an unrated app value as `0`) and
+    ///   is skipped on import.
+    ///
+    /// Throws only if the exchange state cannot be loaded or saved. Sidecars
+    /// written before a failed save are found in step by the next plan.
     public func apply(
-        _: XMPExchangePlan,
-        resolutions _: [String: ConflictResolution] = [:],
+        _ plan: XMPExchangePlan,
+        resolutions: [String: ConflictResolution] = [:],
     ) async throws -> [XMPApplyResult] {
-        throw XMPExchangeError.notImplemented("apply")
+        var state = try await store.load(folder: plan.folder)
+        let applier = XMPExchangeApplier(
+            plan: plan,
+            resolutions: resolutions,
+            metadataDate: now(),
+            timeZone: timeZone,
+        )
+        let (results, records) = applier.run()
+        if !records.isEmpty {
+            state.records.merge(records) { _, new in new }
+            try await store.save(state, folder: plan.folder)
+        }
+        return results
     }
 
-    /// Import only: call after the host has stored the imported ratings.
-    public func recordImported(_: [XMPApplyResult], in _: XMPExchangePlan) async throws {
-        throw XMPExchangeError.notImplemented("recordImported")
+    /// Records imported values once the host has stored them. Pass the results
+    /// of `apply` (for either direction) whose `importValue` the host stored;
+    /// other results are ignored.
+    public func recordImported(_ results: [XMPApplyResult], in plan: XMPExchangePlan) async throws {
+        let entries = Dictionary(plan.entries.map { ($0.fileName, $0) }, uniquingKeysWith: { first, _ in first })
+        var records: [String: XMPExchangeRecord] = [:]
+        for result in results {
+            guard case let .importValue(rating) = result.outcome,
+                  let digest = entries[result.fileName]?.observedSidecarDigest
+            else { continue }
+            records[result.fileName] = XMPExchangeRecord(
+                rating: XMPExchangePlanner.normalised(rating),
+                sidecarDigest: digest,
+            )
+        }
+        guard !records.isEmpty else { return }
+        var state = try await store.load(folder: plan.folder)
+        state.records.merge(records) { _, new in new }
+        try await store.save(state, folder: plan.folder)
     }
 
     /// Names on disk of sidecars that exist for these files, for the copy file

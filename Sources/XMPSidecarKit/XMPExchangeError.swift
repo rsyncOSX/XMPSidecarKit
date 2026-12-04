@@ -1,7 +1,6 @@
 import Foundation
 
 public enum XMPExchangeError: Error, Hashable, Sendable {
-    case notImplemented(String)
     case unreadableSidecar(String)
     case malformedXMP(String)
     /// The rating is duplicated or stored in a form the text patch does not
@@ -18,7 +17,6 @@ public enum XMPExchangeError: Error, Hashable, Sendable {
 extension XMPExchangeError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case let .notImplemented(what): "Not implemented yet: \(what)"
         case let .unreadableSidecar(message): "The sidecar could not be read: \(message)"
         case let .malformedXMP(message): "The sidecar is not valid XMP: \(message)"
         case let .unsupportedXMPForm(message): "The sidecar stores the rating in a form RawCull does not change: \(message)"

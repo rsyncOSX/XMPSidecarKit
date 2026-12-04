@@ -46,7 +46,7 @@ in the RawCull technical documentation.
 | `XMPSidecarUI.XMPExchangePlanList` | Defined |
 | `XMPSidecarReader` (ImageIO), `XMPTextLayout`, `XMPSidecarPatcher`, `XMPSidecarVerifier` | Implemented, tested (step 1) |
 | `planExport`, `planImport` (`XMPExchangePlanner`) | Implemented, tested (step 2) |
-| `apply`, `recordImported` | Stubs throwing `notImplemented` (step 3) |
+| `apply`, `recordImported` (`XMPExchangeApplier`, `AtomicFileWriter`) | Implemented, tested (step 3) |
 
 Test fixtures are synthetic until real editor sidecars are added; see
 `Tests/XMPSidecarKitTests/Fixtures/README.md`.
@@ -61,7 +61,18 @@ let engine = XMPExchangeEngine(
     formats: .proprietaryRAW,
     store: JSONFileExchangeStateStore(fileURL: stateURL),
 )
+
+// Export
 let plan = try await engine.planExport(folder: catalogFolder, items: items)
-// show plan, collect conflict resolutions
+// show plan.entries, collect resolutions for plan.conflicts
 let results = try await engine.apply(plan, resolutions: resolutions)
+
+// Import (or keepSidecar results from an export)
+let importPlan = try await engine.planImport(folder: catalogFolder, items: items)
+let imported = try await engine.apply(importPlan, resolutions: resolutions)
+// store each .importValue rating in the app, then:
+try await engine.recordImported(imported, in: importPlan)
+
+// Copy handoff
+let sidecars = engine.existingSidecarNames(for: rawFileNames, in: catalogFolder)
 ```
