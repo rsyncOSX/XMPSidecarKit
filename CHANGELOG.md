@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-04
 
+- Add the first real editor sidecar as a fixture (DxO PhotoLab, rating as an element) with tests for reading, patching, rejecting and clearing it, and a full export-edit-import round trip.
 - Unrating in the app reaches the sidecar: when the file was rated at the last exchange and the rating is then cleared in the app, export plans the new `clearSidecarRating` action and writes `xmp:Rating="0"`. With no earlier exchange, an unrated app value is still `skipped(.noAppDecision)`.
 - Fixes from the pre-release review:
   - Insert a missing rating only into an `rdf:Description` that binds the XMP prefix itself. `xmlns:xmpMM` no longer counts as a declaration of `xmp`.

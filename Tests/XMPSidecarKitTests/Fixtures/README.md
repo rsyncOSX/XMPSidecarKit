@@ -16,7 +16,15 @@ reader and text patch must handle:
 | `utf8-bom.xmp` | UTF-8 with a byte-order mark, no packet wrapper |
 | `malformed.xmp` | Not well-formed XML |
 
-Still to do: add real sidecars exported by Lightroom Classic, Capture One and
-darktable, named `<editor>-<version>-<case>.xmp`, with any personal metadata
-removed. Until then, editor compatibility is covered only by these synthetic
-files.
+## Editor sidecars
+
+These are real files, kept byte for byte, named `<editor>-<case>.xmp`.
+
+| File | Editor | Case |
+| --- | --- | --- |
+| `dxo-photolab-rating-element-0.xmp` | DxO PhotoLab, XMP Core 5.5.0 (2023; exact PhotoLab version not recorded) | Rating `0` as an element, packet wrapper without padding or a final line break, keywords in `dc:subject` and `lr:hierarchicalSubject`, a blank `dc:description` |
+
+It holds a keyword and the capture time, and nothing personal.
+
+Still to do: real sidecars from Lightroom Classic, Capture One and darktable,
+with any personal metadata removed.
