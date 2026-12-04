@@ -38,8 +38,15 @@ public struct XMPExchangePlanList: View {
             }
             .labelsHidden()
         } else {
-            Text(Self.label(for: entry.action))
-                .foregroundStyle(Self.isProblem(entry.action) ? .red : .primary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.label(for: entry.action))
+                    .foregroundStyle(Self.isProblem(entry.action) ? .red : .primary)
+                ForEach(entry.notices, id: \.self) { notice in
+                    Text(Self.label(for: notice))
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            }
         }
     }
 
@@ -68,17 +75,24 @@ public struct XMPExchangePlanList: View {
         case .noSidecarRating: "no rating in sidecar"
         case .sidecarNewer: "sidecar changed, import first"
         case .appNewer: "app changed, export first"
-        case let .invalidRating(text): "invalid rating \"\(text)\""
+        case let .unsupportedRating(text): "rating \"\(text)\" is not a whole number from -1 to 5"
+        case .embeddedXMPFormat: "editor reads the XMP inside this file"
+        case let .sidecarSharedWith(owner): "sidecar belongs to \(owner)"
+        case .unsupportedXMPForm: "rating stored in a form RawCull does not change"
         }
     }
 
     static func isProblem(_ action: XMPPlanEntry.Action) -> Bool {
-        if case .failed = action {
-            return true
+        switch action {
+        case .failed, .skipped(.unsupportedRating), .skipped(.unsupportedXMPForm): true
+        default: false
         }
-        if case .skipped(.invalidRating) = action {
-            return true
+    }
+
+    static func label(for notice: XMPPlanEntry.Notice) -> String {
+        switch notice {
+        case let .microsoftPhotoRatingPresent(text):
+            "Also has a Windows rating (\(text)) that will not be changed"
         }
-        return false
     }
 }

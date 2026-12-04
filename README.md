@@ -14,29 +14,37 @@ in the RawCull technical documentation.
 
 | Import | Responsibility |
 | --- | --- |
-| `XMPSidecarKit` | Ratings, sidecar naming, exchange planning, XMP merge, atomic writes, exchange-state store |
-| `XMPSidecarUI` | Optional SwiftUI list of plan entries with per-file conflict choice |
+| `XMPSidecarKit` | Ratings, sidecar naming and format rules, exchange planning, XMP read (ImageIO) and text patch, atomic writes, exchange-state store |
+| `XMPSidecarUI` | Optional SwiftUI list of plan entries with per-file conflict choice and notices |
 
 ## What it does and does not do
 
-- Changes only `xmp:Rating` and keeps every other XMP node, namespace and the
-  `<?xpacket?>` wrapper.
+- Finds `xmp:Rating` by namespace URI (`http://ns.adobe.com/xap/1.0/`), not by
+  prefix, so `xap:` and other prefixes work.
+- Changes only the rating and `xmp:MetadataDate` by patching their value text;
+  every other byte stays the same. Each write is verified by reading it back.
+- Writes sidecars for proprietary RAW formats only. DNG, JPEG, TIFF and HEIC
+  are skipped because editors read the XMP inside those files. In RAW+JPEG
+  pairs the sidecar belongs to the RAW file.
 - Detects changes on both sides against the last exchange, never by timestamp.
   Conflicts are reported for the user to resolve.
-- Never writes into RAW files, never creates a sidecar for a file without a
+- Never writes into image files, never creates a sidecar for a file without a
   decision, and never resolves security-scoped bookmarks.
 - Works in XMP values only (`-1` reject, `0` unrated, `1...5` stars). Host
   meanings such as a "keeper" state are mapped by the host.
+- Not a general XMP library: no arrays, structures, aliases or embedding. See
+  the design's comparison with the Adobe XMP Toolkit SDK.
 
 ## Status
 
 | Piece | State |
 | --- | --- |
-| `XMPRating`, `SidecarNaming`, `SidecarLocator` | Implemented, tested |
-| `JSONFileExchangeStateStore` | Implemented, tested |
-| Plan, entry and result types | Defined |
+| `XMPRating`, `SidecarNaming`, `SidecarFormatPolicy`, `SidecarAssigner` | Implemented, tested |
+| `SidecarLocator` (case-insensitive, format-aware) | Implemented, tested |
+| `JSONFileExchangeStateStore`, XMP date formatting | Implemented, tested |
+| Plan, entry, notice and result types; `XMPNamespace` | Defined |
 | `XMPSidecarUI.XMPExchangePlanList` | Defined |
-| XMP read and merge | To do |
+| `XMPSidecarReader` (ImageIO), `XMPSidecarPatcher` | Stubs throwing `notImplemented` |
 | `planExport`, `planImport`, `apply`, `recordImported` | Stubs throwing `notImplemented` |
 
 Test fixtures are synthetic until real editor sidecars are added; see
@@ -49,6 +57,7 @@ import XMPSidecarKit
 
 let engine = XMPExchangeEngine(
     naming: .replaceExtension,
+    formats: .proprietaryRAW,
     store: JSONFileExchangeStateStore(fileURL: stateURL),
 )
 let plan = try await engine.planExport(folder: catalogFolder, items: items)

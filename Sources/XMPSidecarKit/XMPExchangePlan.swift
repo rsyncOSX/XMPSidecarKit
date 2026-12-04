@@ -26,8 +26,17 @@ public enum XMPSkipReason: Hashable, Sendable {
     case sidecarNewer
     /// Import: the app changed since the last exchange and the sidecar did not.
     case appNewer
-    /// The sidecar holds a rating outside `-1...5` or a non-numeric value.
-    case invalidRating(String)
+    /// The sidecar's rating is not a whole number in `-1...5`, for example
+    /// `"2.5"` (valid XMP, not a RawCull value) or `"7"`. It is never overwritten.
+    case unsupportedRating(String)
+    /// The format reads XMP embedded in the file (DNG, JPEG, ...); no sidecar.
+    case embeddedXMPFormat
+    /// Another original owns the same sidecar name, e.g. `_DSC1.JPG` when
+    /// `_DSC1.ARW` owns `_DSC1.xmp`.
+    case sidecarSharedWith(String)
+    /// The rating is duplicated or stored in a form the text patch does not
+    /// handle, such as `rdf:parseType="Resource"`. The file is left untouched.
+    case unsupportedXMPForm
 }
 
 public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
@@ -45,11 +54,20 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
         case failed(XMPExchangeError)
     }
 
+    /// Something in the sidecar the photographer should know about, shown in
+    /// the preview without changing the action.
+    public enum Notice: Hashable, Sendable {
+        /// `MicrosoftPhoto:Rating` is present and will disagree after a change.
+        case microsoftPhotoRatingPresent(String)
+    }
+
     public var id: String {
         fileName
     }
 
     public let fileName: String
+    /// The sidecar name on disk when it exists (any case), otherwise the name
+    /// a new sidecar would get. Empty when the file gets no sidecar.
     public let sidecarName: String
     public let appRating: XMPRating?
     /// `nil` when there is no sidecar or it has no `xmp:Rating`.
@@ -58,6 +76,7 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
     /// SHA-256 of the sidecar bytes the plan was built from, used to detect a
     /// sidecar that changed between planning and applying. `nil` when absent.
     public let observedSidecarDigest: String?
+    public let notices: [Notice]
 
     public init(
         fileName: String,
@@ -66,6 +85,7 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
         sidecarRating: XMPRating?,
         action: Action,
         observedSidecarDigest: String?,
+        notices: [Notice] = [],
     ) {
         self.fileName = fileName
         self.sidecarName = sidecarName
@@ -73,6 +93,7 @@ public struct XMPPlanEntry: Identifiable, Hashable, Sendable {
         self.sidecarRating = sidecarRating
         self.action = action
         self.observedSidecarDigest = observedSidecarDigest
+        self.notices = notices
     }
 }
 

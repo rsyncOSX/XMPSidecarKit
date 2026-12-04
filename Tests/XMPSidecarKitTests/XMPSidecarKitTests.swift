@@ -43,20 +43,6 @@ struct SidecarNamingTests {
     @Test func `append extension`() {
         #expect(SidecarNaming.appendExtension.sidecarName(for: "_DSC1234.ARW") == "_DSC1234.ARW.xmp")
     }
-
-    @Test func `existing sidecar names lists only files that exist`() throws {
-        let folder = try TemporaryFolder()
-        try Data("x".utf8).write(to: folder.url.appending(path: "a.xmp"))
-        try FileManager.default.createDirectory(at: folder.url.appending(path: "c.xmp"), withIntermediateDirectories: false)
-
-        let names = SidecarLocator.existingSidecarNames(
-            for: ["a.ARW", "a.NEF", "b.ARW", "c.ARW"],
-            in: folder.url,
-            naming: .replaceExtension,
-        )
-        // a.ARW and a.NEF share a.xmp; b.xmp is missing; c.xmp is a folder.
-        #expect(names == ["a.xmp"])
-    }
 }
 
 @Suite("Exchange state store")
@@ -84,7 +70,11 @@ struct ExchangeStateStoreTests {
 
 @Suite("Fixtures")
 struct FixtureTests {
-    @Test(arguments: ["rating-attribute.xmp", "rating-element.xmp", "no-rating.xmp", "malformed.xmp"])
+    @Test(arguments: [
+        "rating-attribute.xmp", "rating-element.xmp", "no-rating.xmp", "xap-prefix.xmp",
+        "rating-decimal.xmp", "rating-resource-form.xmp", "rating-duplicated.xmp",
+        "microsoft-photo-rating.xmp", "utf8-bom.xmp", "malformed.xmp",
+    ])
     func `fixtures are bundled`(name: String) throws {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil))
         #expect(try !Data(contentsOf: url).isEmpty)

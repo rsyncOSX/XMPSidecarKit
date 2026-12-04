@@ -27,24 +27,56 @@ public enum SidecarNaming: String, Sendable, Codable, CaseIterable {
 
 public enum SidecarLocator {
     /// Names of sidecars that exist for `fileNames` in `folder`, in input order
-    /// and without duplicates. Used to add sidecars to a copy file list; names
-    /// that do not exist are left out so the copy does not report missing files.
+    /// and without duplicates. Used to add sidecars to a copy file list.
+    ///
+    /// Only originals that own a sidecar under `formats` contribute (see
+    /// `SidecarAssigner`). Existing files are matched case-insensitively and
+    /// returned with their name on disk, so `_DSC1.XMP` is found for
+    /// `_DSC1.ARW`. Names that do not exist are left out so the copy does not
+    /// report missing files.
     public static func existingSidecarNames(
         for fileNames: [String],
         in folder: URL,
         naming: SidecarNaming,
+        formats: SidecarFormatPolicy = .proprietaryRAW,
         fileManager: FileManager = .default,
     ) -> [String] {
+        let onDisk = sidecarFilesOnDisk(in: folder, fileManager: fileManager)
+        let assignments = SidecarAssigner.assign(fileNames, naming: naming, formats: formats)
         var seen = Set<String>()
         var result: [String] = []
         for fileName in fileNames {
-            let name = naming.sidecarName(for: fileName)
-            guard seen.insert(name).inserted else { continue }
-            var isDirectory: ObjCBool = false
-            let path = folder.appending(path: name, directoryHint: .notDirectory).path(percentEncoded: false)
-            if fileManager.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue {
-                result.append(name)
-            }
+            guard case let .owns(sidecarName) = assignments[fileName],
+                  let actual = onDisk[sidecarName.lowercased()],
+                  seen.insert(actual).inserted
+            else { continue }
+            result.append(actual)
+        }
+        return result
+    }
+
+    /// The name on disk of the sidecar for `fileName`, matched case-insensitively.
+    public static func existingSidecarName(
+        for fileName: String,
+        in folder: URL,
+        naming: SidecarNaming,
+        fileManager: FileManager = .default,
+    ) -> String? {
+        sidecarFilesOnDisk(in: folder, fileManager: fileManager)[naming.sidecarName(for: fileName).lowercased()]
+    }
+
+    /// Regular files with an `.xmp` extension in any case, keyed by lower-cased name.
+    static func sidecarFilesOnDisk(in folder: URL, fileManager: FileManager) -> [String: String] {
+        let contents = (try? fileManager.contentsOfDirectory(
+            at: folder,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsSubdirectoryDescendants],
+        )) ?? []
+        var result: [String: String] = [:]
+        for url in contents where url.pathExtension.lowercased() == SidecarNaming.sidecarExtension {
+            guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            let name = url.lastPathComponent
+            result[name.lowercased()] = result[name.lowercased()] ?? name
         }
         return result
     }
