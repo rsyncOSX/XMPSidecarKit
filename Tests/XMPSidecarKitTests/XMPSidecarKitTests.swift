@@ -74,7 +74,7 @@ struct FixtureTests {
         "rating-attribute.xmp", "rating-element.xmp", "no-rating.xmp", "xap-prefix.xmp",
         "rating-decimal.xmp", "rating-resource-form.xmp", "rating-duplicated.xmp",
         "microsoft-photo-rating.xmp", "utf8-bom.xmp", "malformed.xmp",
-        "dxo-photolab-rating-element-0.xmp", "lightroom-classic-reconstructed.xmp",
+        "dxo-photolab-rating-element-0.xmp",
         "capture-one-reconstructed.xmp", "darktable-reconstructed.ARW.xmp",
         "dxo-photolab-kit-edited-5.xmp", "exiftool-13.65-rating-element-4.xmp",
         "adobe-bridge-rating-attribute-5.xmp",

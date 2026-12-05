@@ -39,14 +39,12 @@ the tests.
 
 | File | Editor | Layout |
 | --- | --- | --- |
-| `lightroom-classic-reconstructed.xmp` | Lightroom Classic 14 | No packet wrapper; everything simple as attributes, including `xmp:Rating`, `xmp:Label` and an existing `xmp:MetadataDate`; `crs:` develop settings; `xmpMM:History` and `crs:ToneCurvePV2012` sequences; keywords |
 | `capture-one-reconstructed.xmp` | Capture One 16 | Packet wrapper with whitespace padding; properties as elements, including `xmp:Rating` and `xmp:Label`; an empty `Iptc4xmpCore:Location` |
 | `darktable-reconstructed.ARW.xmp` | darktable 5 | Named `<original>.xmp` (`appendExtension`); XML declaration, no packet wrapper; `xmp:Rating` as an attribute; `darktable:history` sequence of `rdf:li` with attributes |
 
-The Adobe Bridge sidecar above is written by the same Adobe XMP Core 7.0 as
-Lightroom Classic. Its toolkit string, namespace and attribute indentation,
-single `rdf:Description` and missing packet wrapper match
-`lightroom-classic-reconstructed.xmp`, which supports that reconstruction.
+The Adobe Bridge sidecar under Editor sidecars stands in for Lightroom
+Classic: both write through Adobe XMP Core 7.0, with the same toolkit string,
+indentation, single `rdf:Description` and no packet wrapper.
 
-Still to do: real exports from Lightroom Classic, Capture One and darktable,
+Still to do: real exports from Capture One and darktable,
 with any personal metadata removed, to replace the reconstructed files.

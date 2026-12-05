@@ -334,7 +334,7 @@ struct EditorFixtureTests {
         #expect(written.contains(#"photoshop:LabelColor="green""#))
     }
 
-    // MARK: - Reconstructed Lightroom Classic, Capture One and darktable
+    // MARK: - Reconstructed Capture One and darktable
 
     /// One reconstructed sidecar: its rating and the exact lines a patch to
     /// 5 stars must change. Nothing else may differ.
@@ -351,13 +351,6 @@ struct EditorFixtureTests {
     }
 
     static let reconstructed: [Reconstructed] = [
-        Reconstructed(
-            file: "lightroom-classic-reconstructed.xmp",
-            rating: 3,
-            metadataDate: "2025-07-02T21:40:11+02:00",
-            before: "   xmp:Rating=\"3\"\n   xmp:Label=\"Green\"\n   xmp:MetadataDate=\"2025-07-02T21:40:11+02:00\"\n",
-            after: "   xmp:Rating=\"5\"\n   xmp:Label=\"Green\"\n   xmp:MetadataDate=\"\(whenText)\"\n",
-        ),
         Reconstructed(
             file: "capture-one-reconstructed.xmp",
             rating: 4,
@@ -402,8 +395,8 @@ struct EditorFixtureTests {
         let photos = folder.url.appending(path: "darktable", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
         try fixture("darktable-reconstructed.ARW.xmp").write(to: photos.appending(path: "_DSC1206.ARW.xmp"))
-        // A Lightroom-style name beside it must not be picked up.
-        try fixture("lightroom-classic-reconstructed.xmp").write(to: photos.appending(path: "_DSC1206.xmp"))
+        // An Adobe-style name beside it must not be picked up.
+        try fixture(Self.bridge).write(to: photos.appending(path: "_DSC1206.xmp"))
         let engine = XMPExchangeEngine(
             naming: .appendExtension,
             store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
@@ -419,7 +412,7 @@ struct EditorFixtureTests {
         try await engine.recordImported(imported, in: importPlan)
 
         // Rated 4 in the app afterwards: export writes darktable's file only.
-        let lightroomBefore = try Data(contentsOf: photos.appending(path: "_DSC1206.xmp"))
+        let adobeBefore = try Data(contentsOf: photos.appending(path: "_DSC1206.xmp"))
         let rated = [XMPExchangeItem(fileName: "_DSC1206.ARW", appRating: XMPRating(4))]
         let export = try await engine.planExport(folder: photos, items: rated)
         #expect(export.entries.map(\.action) == [.updateSidecar])
@@ -427,6 +420,6 @@ struct EditorFixtureTests {
         let written = try String(contentsOf: photos.appending(path: "_DSC1206.ARW.xmp"), encoding: .utf8)
         #expect(written.contains(#"xmp:Rating="4""#))
         #expect(written.contains(#"darktable:operation="filmicrgb""#))
-        #expect(try Data(contentsOf: photos.appending(path: "_DSC1206.xmp")) == lightroomBefore)
+        #expect(try Data(contentsOf: photos.appending(path: "_DSC1206.xmp")) == adobeBefore)
     }
 }
