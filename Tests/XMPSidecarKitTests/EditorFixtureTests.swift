@@ -248,6 +248,92 @@ struct EditorFixtureTests {
         #expect(written.contains("<crs:Exposure2012>+0.50</crs:Exposure2012>"))
     }
 
+    // MARK: - Adobe Bridge sidecar (Camera Raw 19.0, Adobe XMP Core 7.0)
+
+    private static let bridge = "adobe-bridge-rating-attribute-5.xmp"
+    private static let bridgeDate = "2026-12-05T07:14:41+01:00"
+
+    @Test func `Adobe Bridge: reads 5 stars and the date it wrote`() throws {
+        let snapshot = try XMPSidecarReader.read(fixture(Self.bridge))
+        #expect(snapshot.rating == XMPRating(5))
+        #expect(snapshot.metadataDate == Self.bridgeDate)
+        #expect(snapshot.unsupportedRatingText == nil)
+        #expect(snapshot.formIssue == nil)
+        #expect(snapshot.microsoftPhotoRating == nil)
+        let paths = try XMPSidecarReader.properties(of: fixture(Self.bridge)).map(\.path)
+        #expect(paths.contains("xmp:Label"))
+        #expect(paths.contains { $0.hasPrefix("xmpMM:History") })
+        #expect(paths.contains { $0.hasPrefix("exif:Flash") })
+    }
+
+    @Test func `Adobe Bridge: only the rating and date attributes change`() throws {
+        let data = try fixture(Self.bridge)
+        let before = try #require(String(data: data, encoding: .utf8))
+        let after = try XMPSidecarPatcher.updatedSidecar(
+            from: data,
+            rating: #require(XMPRating(3)),
+            metadataDate: Self.when,
+            timeZone: Self.oslo,
+        )
+        let expected = before
+            .replacingOccurrences(of: "   xmp:Rating=\"5\"\n", with: "   xmp:Rating=\"3\"\n")
+            .replacingOccurrences(
+                of: "   xmp:MetadataDate=\"\(Self.bridgeDate)\"\n",
+                with: "   xmp:MetadataDate=\"\(Self.whenText)\"\n",
+            )
+        #expect(expected != before)
+        #expect(String(data: after, encoding: .utf8) == expected)
+    }
+
+    @Test func `Adobe Bridge: a reject and a clear round-trip`() throws {
+        let rejected = try XMPSidecarPatcher.updatedSidecar(
+            from: fixture(Self.bridge),
+            rating: #require(XMPRating(-1)),
+            metadataDate: Self.when,
+            timeZone: Self.oslo,
+        )
+        #expect(try XMPSidecarReader.read(rejected).rating == XMPRating(-1))
+        let cleared = try XMPSidecarPatcher.updatedSidecar(
+            from: rejected,
+            rating: .unrated,
+            metadataDate: Self.when.addingTimeInterval(60),
+            timeZone: Self.oslo,
+        )
+        let text = try #require(String(data: cleared, encoding: .utf8))
+        #expect(text.contains(#"xmp:Rating="0""#))
+        #expect(text.components(separatedBy: "xmp:MetadataDate=").count == 2)
+        #expect(text.contains(#"xmp:MetadataDate="2026-12-04T10:13:03+01:00""#))
+    }
+
+    @Test func `Adobe Bridge: import, rate in the app, export`() async throws {
+        let folder = try TemporaryFolder()
+        let photos = folder.url.appending(path: "bridge", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        let sidecar = photos.appending(path: "DSC06859.xmp")
+        try fixture(Self.bridge).write(to: sidecar)
+        let engine = XMPExchangeEngine(
+            naming: .replaceExtension,
+            store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
+            now: { Self.when },
+            timeZone: Self.oslo,
+        )
+
+        let unrated = [XMPExchangeItem(fileName: "DSC06859.ARW", appRating: nil)]
+        let importPlan = try await engine.planImport(folder: photos, items: unrated)
+        #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(5))])
+        let imported = await engine.apply(importPlan).results
+        try await engine.recordImported(imported, in: importPlan)
+
+        let rated = [XMPExchangeItem(fileName: "DSC06859.ARW", appRating: XMPRating(2))]
+        let export = try await engine.planExport(folder: photos, items: rated)
+        #expect(export.entries.map(\.action) == [.updateSidecar])
+        #expect(await engine.apply(export).results.map(\.outcome) == [.written])
+        let written = try String(contentsOf: sidecar, encoding: .utf8)
+        #expect(written.contains(#"xmp:Rating="2""#))
+        #expect(written.contains(#"xmp:Label="Approved""#))
+        #expect(written.contains(#"photoshop:LabelColor="green""#))
+    }
+
     // MARK: - Reconstructed Lightroom Classic, Capture One and darktable
 
     /// One reconstructed sidecar: its rating and the exact lines a patch to

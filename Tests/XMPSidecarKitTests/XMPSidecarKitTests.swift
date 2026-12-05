@@ -77,6 +77,7 @@ struct FixtureTests {
         "dxo-photolab-rating-element-0.xmp", "lightroom-classic-reconstructed.xmp",
         "capture-one-reconstructed.xmp", "darktable-reconstructed.ARW.xmp",
         "dxo-photolab-kit-edited-5.xmp", "exiftool-13.65-rating-element-4.xmp",
+        "adobe-bridge-rating-attribute-5.xmp",
     ])
     func `fixtures are bundled`(name: String) throws {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: nil))

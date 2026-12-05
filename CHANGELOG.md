@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-04
 
+- Add a real Adobe Bridge sidecar (Camera Raw 19.0, Adobe XMP Core 7.0) as a fixture, with tests that it reads as 5 stars with its date, that a patch changes only the rating and date attributes, that it can be rejected and cleared, and an import-export round trip that keeps Bridge's label.
 - Read sidecars that declare namespaces in single quotes, as ExifTool writes them. ImageIO returns nothing for them, so they read as empty and unrated; the reader now retries on a copy with those declarations in double quotes. The file itself is not changed. Add a real ExifTool 13.65 sidecar as a fixture, with tests for reading, patching, rejecting, clearing and an import-export round trip.
 - Add a real DxO PhotoLab sidecar after an in-place export by XMPSidecarKit as a fixture, with tests that it reads as 5 stars, differs from the DxO original only in the rating and the inserted date, takes a second edit without duplicating the date, and imports into an unrated app.
 - Progress and cancellation for plan and apply. `planExport`, `planImport` and `apply` take an optional `progress` handler, called with an `XMPExchangeProgress` after each file. Cancelling the task makes planning throw `CancellationError`; `apply` stops between files, reports the rest as the new `Outcome.cancelled` (`XMPApplyOutcome.wasCancelled`), and records the files it handled.

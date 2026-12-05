@@ -1,0 +1,111 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0-c000 1.000000, 0000/00/00-00:00:00        ">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+    xmlns:xmp="http://ns.adobe.com/xap/1.0/"
+    xmlns:tiff="http://ns.adobe.com/tiff/1.0/"
+    xmlns:exif="http://ns.adobe.com/exif/1.0/"
+    xmlns:aux="http://ns.adobe.com/exif/1.0/aux/"
+    xmlns:exifEX="http://cipa.jp/exif/1.0/"
+    xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/"
+    xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/"
+    xmlns:stEvt="http://ns.adobe.com/xap/1.0/sType/ResourceEvent#"
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:crd="http://ns.adobe.com/camera-raw-defaults/1.0/"
+   xmp:Rating="5"
+   xmp:CreatorTool="ILCE-1 v1.32"
+   xmp:ModifyDate="2023-10-04T13:25:49.631+01:00"
+   xmp:CreateDate="2023-10-04T13:25:49.631+01:00"
+   xmp:MetadataDate="2026-12-05T07:14:41+01:00"
+   xmp:Label="Approved"
+   tiff:Make="SONY"
+   tiff:Model="ILCE-1"
+   tiff:Orientation="1"
+   tiff:ImageWidth="8640"
+   tiff:ImageLength="5760"
+   tiff:PhotometricInterpretation="2"
+   tiff:SamplesPerPixel="3"
+   exif:ExifVersion="0232"
+   exif:ExposureTime="1/2500"
+   exif:ShutterSpeedValue="11287712/1000000"
+   exif:FNumber="4/1"
+   exif:ApertureValue="4/1"
+   exif:ExposureProgram="1"
+   exif:SensitivityType="2"
+   exif:RecommendedExposureIndex="1250"
+   exif:BrightnessValue="20434/2560"
+   exif:ExposureBiasValue="0/10"
+   exif:MaxApertureValue="1024/256"
+   exif:MeteringMode="5"
+   exif:LightSource="0"
+   exif:FocalLength="6000/10"
+   exif:FileSource="3"
+   exif:SceneType="1"
+   exif:FocalLengthIn35mmFilm="600"
+   exif:CustomRendered="0"
+   exif:ExposureMode="1"
+   exif:WhiteBalance="0"
+   exif:SceneCaptureType="0"
+   exif:Contrast="0"
+   exif:Saturation="0"
+   exif:Sharpness="0"
+   exif:DigitalZoomRatio="16/16"
+   exif:FocalPlaneXResolution="78794663/32768"
+   exif:FocalPlaneYResolution="78794663/32768"
+   exif:FocalPlaneResolutionUnit="3"
+   exif:DateTimeOriginal="2023-10-04T13:25:49.631+01:00"
+   exif:PixelXDimension="8640"
+   exif:PixelYDimension="5760"
+   aux:SerialNumber="00000000"
+   aux:LensInfo="6000/10 6000/10 40/10 40/10"
+   aux:Lens="FE 600mm F4 GM OSS"
+   aux:LensDistortInfo="1066136008/1073741824 10892220/1073741824 -2674806/1073741824 -648270/1073741824"
+   exifEX:LensModel="FE 600mm F4 GM OSS"
+   photoshop:DateCreated="2023-10-04T13:25:49.631+01:00"
+   photoshop:ColorMode="3"
+   photoshop:ICCProfile=""
+   photoshop:LabelColor="green"
+   photoshop:SidecarForExtension="ARW"
+   photoshop:EmbeddedXMPDigest="4900BC77CB0DBCA80610989F7ACC9AF8"
+   xmpMM:DocumentID="D4DB04612DD85EB32BE5B39542D58B5F"
+   xmpMM:OriginalDocumentID="D4DB04612DD85EB32BE5B39542D58B5F"
+   xmpMM:InstanceID="xmp.iid:07ab6904-ee1a-4bbd-9b62-6848c0a73480"
+   dc:format="image/x-sony-arw"
+   crd:CameraProfile="Camera ST"
+   crd:LookName="">
+   <tiff:BitsPerSample>
+    <rdf:Seq>
+     <rdf:li>16</rdf:li>
+     <rdf:li>16</rdf:li>
+     <rdf:li>16</rdf:li>
+    </rdf:Seq>
+   </tiff:BitsPerSample>
+   <exif:ISOSpeedRatings>
+    <rdf:Seq>
+     <rdf:li>1250</rdf:li>
+    </rdf:Seq>
+   </exif:ISOSpeedRatings>
+   <exif:Flash
+    exif:Fired="False"
+    exif:Return="0"
+    exif:Mode="2"
+    exif:Function="False"
+    exif:RedEyeMode="False"/>
+   <xmpMM:History>
+    <rdf:Seq>
+     <rdf:li
+      stEvt:action="saved"
+      stEvt:instanceID="xmp.iid:8751c134-bbd3-43a8-9b57-63c60196def8"
+      stEvt:when="2026-12-05T07:10:29+01:00"
+      stEvt:softwareAgent="Adobe Photoshop Camera Raw 19.0"
+      stEvt:changed="/metadata"/>
+     <rdf:li
+      stEvt:action="saved"
+      stEvt:instanceID="xmp.iid:07ab6904-ee1a-4bbd-9b62-6848c0a73480"
+      stEvt:when="2026-12-05T07:14:41+01:00"
+      stEvt:softwareAgent="Adobe Photoshop Camera Raw 19.0 (Macintosh)"
+      stEvt:changed="/metadata"/>
+    </rdf:Seq>
+   </xmpMM:History>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
