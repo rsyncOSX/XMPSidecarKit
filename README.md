@@ -42,6 +42,29 @@ in the RawCull technical documentation.
 - Not a general XMP library: no arrays, structures, aliases or embedding. See
   the design's comparison with the Adobe XMP Toolkit SDK.
 
+## Editors
+
+Tested against sidecars from these editors. "Real" fixtures are files the
+editor wrote, kept byte for byte (personal values such as a camera serial
+number are masked); "reconstructed" ones are written by hand to the editor's
+published layout until a real file is available.
+
+| Editor | Naming | Rating form | Fixture |
+| --- | --- | --- | --- |
+| DxO PhotoLab | `replaceExtension` | Element | Real, plus the same file after an in-place edit by the kit |
+| Lightroom Classic, Adobe Bridge, Camera Raw | `replaceExtension` | Attribute | Real, from Adobe Bridge (Camera Raw 19.0); Lightroom Classic writes through the same Adobe XMP Core 7.0 |
+| ExifTool | Either, set by its `-o` pattern (`%f.xmp` or `%f.%e.xmp`) | Element, in its own `rdf:Description` | Real (ExifTool 13.65) |
+| Capture One | `replaceExtension` | Element | Reconstructed |
+| darktable | `appendExtension` (`IMG.ARW.xmp`) | Attribute | Reconstructed |
+
+For each, the tests read the rating and `xmp:MetadataDate` and check that a
+patch changes only those values. The real fixtures are also rejected and
+cleared and taken through an export or import round trip, as is darktable's
+`appendExtension` naming. Labels, keywords and develop settings are left
+as the editor wrote them. Adobe applications write label names (Bridge's
+default is `Approved` where Lightroom writes `Green`); the kit does not read or
+change labels.
+
 ## Status
 
 All pieces of the design are implemented in 1.0.0.
@@ -57,7 +80,7 @@ All pieces of the design are implemented in 1.0.0.
 | Plan, entry, notice and result types; `XMPNamespace` | Implemented |
 | `XMPSidecarUI.XMPExchangePlanList` | Implemented; exercised by the RawCullXMP test app, no automated tests |
 
-Test fixtures are synthetic until real editor sidecars are added; see
+Fixtures and their sources are listed in
 `Tests/XMPSidecarKitTests/Fixtures/README.md`.
 
 ## Usage sketch
