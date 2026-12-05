@@ -15,6 +15,7 @@ reader and text patch must handle:
 | `microsoft-photo-rating.xmp` | Also has `MicrosoftPhoto:Rating` |
 | `utf8-bom.xmp` | UTF-8 with a byte-order mark, no packet wrapper |
 | `malformed.xmp` | Not well-formed XML |
+| `dxo-photolab-truncated.xmp` | The first 805 bytes of `dxo-photolab-kit-edited-5.xmp`: cut off inside `rdf:Description`, before `xmp:Rating`. ImageIO reads it as a sidecar without a rating; the reader must refuse it |
 
 ## Editor sidecars
 

@@ -69,6 +69,22 @@ struct SidecarReaderTests {
         }
     }
 
+    @Test func `a sidecar cut off before its rating throws`() {
+        // ImageIO alone reads this as a sidecar without a rating.
+        #expect {
+            try XMPSidecarReader.read(fixture("dxo-photolab-truncated.xmp"))
+        } throws: { error in
+            guard case let .malformedXMP(message)? = error as? XMPExchangeError else { return false }
+            return message.contains("incomplete")
+        }
+    }
+
+    @Test func `empty data throws`() {
+        #expect(throws: XMPExchangeError.malformedXMP("the file is empty")) {
+            try XMPSidecarReader.read(Data())
+        }
+    }
+
     @Test func `digest is of the bytes`() throws {
         let data = try fixture("rating-attribute.xmp")
         #expect(try XMPSidecarReader.read(data).digest == SidecarDigest.sha256(data))

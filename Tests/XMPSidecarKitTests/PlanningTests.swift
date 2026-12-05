@@ -218,7 +218,18 @@ struct PlanningTests {
 
     @Test func `sidecars RawCull must not change are skipped both ways`() async throws {
         try write("a.xmp", rating: "2.5")
-        try write("b.xmp", rating: "3", extra: #" xmp:Label="x"><xmp:Rating>4</xmp:Rating></rdf:Description"#)
+        // The rating twice, as an attribute and as an element: well-formed, but
+        // which value counts is unclear.
+        let duplicated = """
+        <x:xmpmeta xmlns:x="adobe:ns:meta/">
+         <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+          <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="3">
+           <xmp:Rating>4</xmp:Rating>
+          </rdf:Description>
+         </rdf:RDF>
+        </x:xmpmeta>
+        """
+        try Data(duplicated.utf8).write(to: photos.appending(path: "b.xmp"))
         for direction in [XMPExchangeDirection.export, .import] {
             let items = [item("a.ARW", 3), item("b.ARW", 3)]
             let plan = try await direction == .export
@@ -233,6 +244,25 @@ struct PlanningTests {
     @Test func `malformed and unreadable sidecars fail with a reason`() async throws {
         try Data("<x:xmpmeta".utf8).write(to: photos.appending(path: "a.xmp"))
         let plan = try await engine.planExport(folder: photos, items: [item("a.ARW", 3)])
+        guard case .failed(.malformedXMP) = plan.entries.first?.action else {
+            Issue.record("expected malformedXMP, got \(String(describing: plan.entries.first?.action))")
+            return
+        }
+    }
+
+    @Test(arguments: [XMPExchangeDirection.export, .import])
+    func `a truncated sidecar fails instead of reading as unrated`(direction: XMPExchangeDirection) async throws {
+        // The case found in manual testing: exported at 5 stars, then the file
+        // was cut off before its rating. Import must not offer "unrated".
+        let url = try #require(Bundle.module.url(
+            forResource: "Fixtures/dxo-photolab-truncated.xmp", withExtension: nil,
+        ))
+        try Data(contentsOf: url).write(to: photos.appending(path: "a.xmp"))
+        try await store.save(XMPFolderState(records: ["a.ARW": record(5)]), folder: photos)
+        let items = [item("a.ARW", 5)]
+        let plan = try await direction == .export
+            ? engine.planExport(folder: photos, items: items)
+            : engine.planImport(folder: photos, items: items)
         guard case .failed(.malformedXMP) = plan.entries.first?.action else {
             Issue.record("expected malformedXMP, got \(String(describing: plan.entries.first?.action))")
             return

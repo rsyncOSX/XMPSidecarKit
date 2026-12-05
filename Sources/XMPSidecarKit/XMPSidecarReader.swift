@@ -79,13 +79,20 @@ enum XMPSidecarReader {
 
     /// Every property in the sidecar, recursively, without ImageIO's own tags.
     static func properties(of data: Data) throws -> [XMPProperty] {
-        guard !data.isEmpty, let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
+        // ImageIO is lenient: a sidecar cut off inside rdf:Description still
+        // parses, with the properties after the cut missing. A missing rating
+        // would then import as "unrated", so the XML must be complete first.
+        let structure = XMLStructure(data)
+        if let problem = structure.problem {
+            throw XMPExchangeError.malformedXMP(problem)
+        }
+        guard let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
             ?? doubleQuotedNamespaces(data).flatMap({ CGImageMetadataCreateFromXMPData($0 as CFData) })
         else {
             // ImageIO also returns nil for well-formed XMP with no properties,
             // such as an empty rdf:Description. That is an empty sidecar, not
             // a broken one.
-            if isWellFormedEmptyXMP(data) {
+            if structure.hasRDF {
                 return []
             }
             throw XMPExchangeError.malformedXMP("ImageIO could not parse the sidecar")
@@ -117,28 +124,48 @@ enum XMPSidecarReader {
         return Data(quoted.utf8)
     }
 
-    /// Well-formed XML with an `rdf:RDF` element in the RDF namespace.
-    private static func isWellFormedEmptyXMP(_ data: Data) -> Bool {
-        final class Finder: NSObject, XMLParserDelegate {
-            var foundRDF = false
+    /// The result of a strict XML parse of the sidecar.
+    struct XMLStructure {
+        /// Why the bytes are not a complete, well-formed XML document; nil when they are.
+        let problem: String?
+        /// The document has an `rdf:RDF` element in the RDF namespace.
+        let hasRDF: Bool
 
-            func parser(
-                _: XMLParser,
-                didStartElement elementName: String,
-                namespaceURI: String?,
-                qualifiedName _: String?,
-                attributes _: [String: String] = [:],
-            ) {
-                if elementName == "RDF", namespaceURI == XMPTextLayout.rdfNamespace {
-                    foundRDF = true
+        init(_ data: Data) {
+            final class Finder: NSObject, XMLParserDelegate {
+                var foundRDF = false
+
+                func parser(
+                    _: XMLParser,
+                    didStartElement elementName: String,
+                    namespaceURI: String?,
+                    qualifiedName _: String?,
+                    attributes _: [String: String] = [:],
+                ) {
+                    if elementName == "RDF", namespaceURI == XMPTextLayout.rdfNamespace {
+                        foundRDF = true
+                    }
                 }
             }
+            guard !data.isEmpty else {
+                problem = "the file is empty"
+                hasRDF = false
+                return
+            }
+            let parser = XMLParser(data: data)
+            parser.shouldProcessNamespaces = true
+            parser.shouldResolveExternalEntities = false
+            let finder = Finder()
+            parser.delegate = finder
+            if parser.parse() {
+                problem = nil
+            } else {
+                // XMLParser's own messages are not meant for people; the line
+                // is what helps.
+                problem = "the XML is incomplete or not well-formed (line \(parser.lineNumber))"
+            }
+            hasRDF = finder.foundRDF
         }
-        let parser = XMLParser(data: data)
-        parser.shouldProcessNamespaces = true
-        let finder = Finder()
-        parser.delegate = finder
-        return parser.parse() && finder.foundRDF
     }
 
     private static func describe(_ tag: CGImageMetadataTag) -> String {
