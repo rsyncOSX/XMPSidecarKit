@@ -24,8 +24,9 @@ These are real files, kept byte for byte, named `<editor>-<case>.xmp`.
 | --- | --- | --- |
 | `dxo-photolab-rating-element-0.xmp` | DxO PhotoLab, XMP Core 5.5.0 (2023; exact PhotoLab version not recorded) | Rating `0` as an element, packet wrapper without padding or a final line break, keywords in `dc:subject` and `lr:hierarchicalSubject`, a blank `dc:description` |
 | `dxo-photolab-kit-edited-5.xmp` | DxO PhotoLab, then XMPSidecarKit 1.0.0 | The same DxO layout after RawCull exported 5 stars in place: `xmp:Rating` changed from `0` to `5` and an `xmp:MetadataDate` element inserted after it; nothing else touched |
+| `exiftool-13.65-rating-element-4.xmp` | ExifTool 13.65, with Lightroom (`crs:`) develop settings; not a Lightroom export | One `rdf:Description` per namespace with the rating in the third; `xmp:Rating` `4` and `xmp:Label` as elements; single-quoted attributes and namespace declarations; packet wrapper with the byte-order mark inside `begin`, no padding and no final line break |
 
-They hold a keyword and the capture time, and nothing personal.
+They hold keywords, develop settings and capture times, and nothing personal.
 
 ## Reconstructed editor sidecars
 

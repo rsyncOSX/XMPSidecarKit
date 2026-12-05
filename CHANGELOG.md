@@ -2,6 +2,7 @@
 
 ## 1.0.0 — 2026-12-04
 
+- Read sidecars that declare namespaces in single quotes, as ExifTool writes them. ImageIO returns nothing for them, so they read as empty and unrated; the reader now retries on a copy with those declarations in double quotes. The file itself is not changed. Add a real ExifTool 13.65 sidecar as a fixture, with tests for reading, patching, rejecting, clearing and an import-export round trip.
 - Add a real DxO PhotoLab sidecar after an in-place export by XMPSidecarKit as a fixture, with tests that it reads as 5 stars, differs from the DxO original only in the rating and the inserted date, takes a second edit without duplicating the date, and imports into an unrated app.
 - Progress and cancellation for plan and apply. `planExport`, `planImport` and `apply` take an optional `progress` handler, called with an `XMPExchangeProgress` after each file. Cancelling the task makes planning throw `CancellationError`; `apply` stops between files, reports the rest as the new `Outcome.cancelled` (`XMPApplyOutcome.wasCancelled`), and records the files it handled.
 - Add reconstructed Lightroom Classic, Capture One and darktable sidecars as fixtures, written to each editor's layout and marked as not real exports, with tests for reading, minimal patching and a darktable `appendExtension` round trip.

@@ -79,7 +79,9 @@ enum XMPSidecarReader {
 
     /// Every property in the sidecar, recursively, without ImageIO's own tags.
     static func properties(of data: Data) throws -> [XMPProperty] {
-        guard !data.isEmpty, let metadata = CGImageMetadataCreateFromXMPData(data as CFData) else {
+        guard !data.isEmpty, let metadata = CGImageMetadataCreateFromXMPData(data as CFData)
+            ?? doubleQuotedNamespaces(data).flatMap({ CGImageMetadataCreateFromXMPData($0 as CFData) })
+        else {
             // ImageIO also returns nil for well-formed XMP with no properties,
             // such as an empty rdf:Description. That is an empty sidecar, not
             // a broken one.
@@ -97,6 +99,22 @@ enum XMPSidecarReader {
             return true
         }
         return result
+    }
+
+    /// ImageIO returns `nil` when a namespace is declared in single quotes
+    /// (`xmlns:xmp='…'`), which is how ExifTool writes every sidecar. This
+    /// copy, used only for reading, puts those declarations in double quotes.
+    /// It returns `nil` when there is nothing to change.
+    static func doubleQuotedNamespaces(_ data: Data) -> Data? {
+        let pattern = #"(xmlns(?::[A-Za-z_][A-Za-z0-9_.\-]*)?\s*=\s*)'([^'"]*)'"#
+        guard let text = String(data: data, encoding: .utf8),
+              let regex = try? NSRegularExpression(pattern: pattern)
+        else { return nil }
+        let range = NSRange(text.startIndex..., in: text)
+        guard regex.firstMatch(in: text, range: range) != nil else { return nil }
+        let quoted = regex.stringByReplacingMatches(in: text, range: range, withTemplate: "$1\"$2\"")
+        // String(data:) keeps a byte-order mark as U+FEFF, so it survives.
+        return Data(quoted.utf8)
     }
 
     /// Well-formed XML with an `rdf:RDF` element in the RDF namespace.

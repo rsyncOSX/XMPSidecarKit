@@ -161,6 +161,93 @@ struct EditorFixtureTests {
         #expect(plan.entries.map(\.action) == [.importRating(XMPRating(5))])
     }
 
+    // MARK: - ExifTool sidecar with Lightroom develop settings
+
+    private static let exiftool = "exiftool-13.65-rating-element-4.xmp"
+
+    private func patchedExifTool(to rating: XMPRating) throws -> (before: String, after: String) {
+        let before = try fixture(Self.exiftool)
+        let after = try XMPSidecarPatcher.updatedSidecar(
+            from: before,
+            rating: rating,
+            metadataDate: Self.when,
+            timeZone: Self.oslo,
+        )
+        return try (#require(String(data: before, encoding: .utf8)), #require(String(data: after, encoding: .utf8)))
+    }
+
+    @Test func `ExifTool: reads 4 stars from the third description block`() throws {
+        let snapshot = try XMPSidecarReader.read(fixture(Self.exiftool))
+        #expect(snapshot.rating == XMPRating(4))
+        #expect(snapshot.unsupportedRatingText == nil)
+        #expect(snapshot.formIssue == nil)
+        #expect(snapshot.metadataDate == nil)
+        #expect(snapshot.microsoftPhotoRating == nil)
+        let paths = try XMPSidecarReader.properties(of: fixture(Self.exiftool)).map(\.path)
+        #expect(paths.contains { $0.hasPrefix("dc:subject") })
+        #expect(paths.contains { $0.hasPrefix("crs:Exposure2012") })
+        #expect(paths.contains { $0.hasPrefix("xmp:Label") })
+    }
+
+    @Test func `ExifTool: only the rating changes and the date goes into the xmp block`() throws {
+        let (before, after) = try patchedExifTool(to: #require(XMPRating(5)))
+        let expected = before.replacingOccurrences(
+            of: "  <xmp:Rating>4</xmp:Rating>\n",
+            with: "  <xmp:Rating>5</xmp:Rating>\n  <xmp:MetadataDate>\(Self.whenText)</xmp:MetadataDate>\n",
+        )
+        #expect(expected != before)
+        #expect(after == expected)
+        // ExifTool's packet wrapper, with the BOM inside begin='' and no
+        // final line break, stays as it is.
+        #expect(after.hasPrefix("<?xpacket begin='\u{FEFF}' id='W5M0MpCehiHzreSzNTczkc9d'?>"))
+        #expect(after.hasSuffix("<?xpacket end='w'?>"))
+    }
+
+    @Test func `ExifTool: a reject and a clear round-trip`() throws {
+        let (_, rejected) = try patchedExifTool(to: #require(XMPRating(-1)))
+        #expect(rejected.contains("<xmp:Rating>-1</xmp:Rating>"))
+
+        let cleared = try XMPSidecarPatcher.updatedSidecar(
+            from: Data(rejected.utf8),
+            rating: .unrated,
+            metadataDate: Self.when.addingTimeInterval(60),
+            timeZone: Self.oslo,
+        )
+        let text = try #require(String(data: cleared, encoding: .utf8))
+        #expect(text.contains("<xmp:Rating>0</xmp:Rating>"))
+        #expect(text.components(separatedBy: "<xmp:MetadataDate>").count == 2)
+        #expect(text.contains("<xmp:MetadataDate>2026-12-04T10:13:03+01:00</xmp:MetadataDate>"))
+    }
+
+    @Test func `ExifTool: import, rate in the app, export`() async throws {
+        let folder = try TemporaryFolder()
+        let photos = folder.url.appending(path: "exiftool", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: photos, withIntermediateDirectories: true)
+        let sidecar = photos.appending(path: "photo.xmp")
+        try fixture(Self.exiftool).write(to: sidecar)
+        let engine = XMPExchangeEngine(
+            naming: .replaceExtension,
+            store: JSONFileExchangeStateStore(fileURL: folder.url.appending(path: "state.json")),
+            now: { Self.when },
+            timeZone: Self.oslo,
+        )
+
+        let unrated = [XMPExchangeItem(fileName: "photo.ARW", appRating: nil)]
+        let importPlan = try await engine.planImport(folder: photos, items: unrated)
+        #expect(importPlan.entries.map(\.action) == [.importRating(XMPRating(4))])
+        let imported = await engine.apply(importPlan).results
+        try await engine.recordImported(imported, in: importPlan)
+
+        let rated = [XMPExchangeItem(fileName: "photo.ARW", appRating: XMPRating(2))]
+        let export = try await engine.planExport(folder: photos, items: rated)
+        #expect(export.entries.map(\.action) == [.updateSidecar])
+        #expect(await engine.apply(export).results.map(\.outcome) == [.written])
+        let written = try String(contentsOf: sidecar, encoding: .utf8)
+        #expect(written.contains("<xmp:Rating>2</xmp:Rating>"))
+        #expect(written.contains("<xmp:Label>Red</xmp:Label>"))
+        #expect(written.contains("<crs:Exposure2012>+0.50</crs:Exposure2012>"))
+    }
+
     // MARK: - Reconstructed Lightroom Classic, Capture One and darktable
 
     /// One reconstructed sidecar: its rating and the exact lines a patch to
